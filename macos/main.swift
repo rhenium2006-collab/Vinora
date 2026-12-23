@@ -19,7 +19,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         startBackendServer()
         setupMenu()
         setupWindow()
-        loadAppWithRetry(attemptsLeft: 20)
+        loadAppWithRetry(attemptsLeft: 80)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -34,7 +34,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 
     private func resolveProjectRoot() -> String {
         if let resPath = Bundle.main.resourcePath {
-            let bundledBackend = (resPath as NSString).appendingPathComponent("backend/server.py")
+            let bundledBackend = (resPath as NSString).appendingPathComponent("frontend/index.html")
             if FileManager.default.fileExists(atPath: bundledBackend) {
                 return resPath
             }
@@ -46,11 +46,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     private func startBackendServer() {
         let root = resolveProjectRoot()
         let serverScript = (root as NSString).appendingPathComponent("backend/server.py")
-        guard FileManager.default.fileExists(atPath: serverScript) else { return }
+
 
         let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        proc.arguments = ["-B", serverScript]
+        if let helper = Bundle.main.url(forAuxiliaryExecutable: "VinoraService") {
+            proc.executableURL = helper
+        } else {
+            guard FileManager.default.fileExists(atPath: serverScript) else { return }
+            proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+            proc.arguments = ["-B", serverScript]
+        }
         proc.currentDirectoryURL = URL(fileURLWithPath: root)
 
         var env = ProcessInfo.processInfo.environment
@@ -89,6 +94,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "omniNative")
+        if let saved = UserDefaults.standard.string(forKey: "vinora_language"),
+           ["en", "zh-CN"].contains(saved) {
+            let script = "window.vinoraLanguage = '\(saved)'"
+            config.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         config.mediaTypesRequiringUserActionForPlayback = []
 
         webView = WKWebView(frame: frame, configuration: config)
@@ -118,12 +128,19 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 DispatchQueue.global().asyncAfter(deadline: .now() + 0.25) {
                     self.loadAppWithRetry(attemptsLeft: attemptsLeft - 1)
                 }
+            } else {
+                DispatchQueue.main.async {
+                    let alert = NSAlert()
+                    alert.messageText = self.label("Vinora could not start.", "Vinora 无法启动。")
+                    alert.informativeText = self.label("Close other copies of Vinora and reopen the app.", "请关闭其他 Vinora 实例后重新打开。")
+                    alert.runModal()
+                }
             }
         }
         task.resume()
     }
 
-    private var useChinese = false
+    private var useChinese = UserDefaults.standard.string(forKey: "vinora_language") == "zh-CN"
 
     private func label(_ english: String, _ chinese: String) -> String {
         useChinese ? chinese : english
@@ -195,6 +212,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 
         if action == "setLanguage" {
             useChinese = dict["language"] as? String == "zh-CN"
+            UserDefaults.standard.set(useChinese ? "zh-CN" : "en", forKey: "vinora_language")
             setupMenu()
             return
         }

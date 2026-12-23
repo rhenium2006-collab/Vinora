@@ -9,15 +9,15 @@ import { playFromList } from "./player/playback.js";
 // Discover & Recommendations
 const BOARDS_BY_SOURCE = {
   netease: [
-    { id: "hot", label: uiText("热歌榜") },
-    { id: "new", label: uiText("新歌榜") },
-    { id: "soar", label: uiText("飙升榜") },
-    { id: "original", label: uiText("原创榜") },
+    { id: "hot", label: "热歌榜" },
+    { id: "new", label: "新歌榜" },
+    { id: "soar", label: "飙升榜" },
+    { id: "original", label: "原创榜" },
   ],
   qq: [
-    { id: "hot", label: uiText("热歌榜") },
-    { id: "new", label: uiText("新歌榜") },
-    { id: "trend", label: uiText("流行指数榜") },
+    { id: "hot", label: "热歌榜" },
+    { id: "new", label: "新歌榜" },
+    { id: "trend", label: "流行指数榜" },
   ],
 };
 
@@ -45,7 +45,7 @@ function renderBoardTabs() {
     ...boards.map((b) =>
       el("button", {
         className: `chip ${state.recBoard === b.id ? "active" : ""}`,
-        textContent: b.label,
+        textContent: () => uiText(b.label),
         onClick: () => {
           state.recBoard = b.id;
           renderBoardTabs();
@@ -58,7 +58,7 @@ function renderBoardTabs() {
 
 export async function loadRecommendations() {
   const container = $("discover-container");
-  container.replaceChildren(el("p", { className: "muted", textContent: uiText("正在加载各平台推荐音乐...") }));
+  container.replaceChildren(el("p", { className: "muted", textContent: () => uiText("正在加载各平台推荐音乐...") }));
   try {
     const data = await apiGet(`/api/recommendations?source=${encodeURIComponent(state.recSource)}&board=${encodeURIComponent(state.recBoard)}`);
     container.replaceChildren();
@@ -70,7 +70,7 @@ export async function loadRecommendations() {
         sec.tracks.forEach((track, idx) => grid.appendChild(buildMusicCard(track, sec.tracks, idx)));
         container.appendChild(
           el("div", { className: "rec-section" }, [
-            el("h2", { className: "rec-section-title" }, [sourceBadge(sec.source, uiText(sec.title))]),
+            el("h2", { className: "rec-section-title" }, [sourceBadge(sec.source, () => uiText(sec.title))]),
             grid,
           ])
         );
@@ -79,7 +79,7 @@ export async function loadRecommendations() {
       renderTrackList(container, data.tracks || []);
     }
   } catch (err) {
-    container.replaceChildren(el("p", { className: "muted", textContent: uiText("加载推荐失败: {0}", err.message) }));
+    container.replaceChildren(el("p", { className: "muted", textContent: () => uiText("加载推荐失败: {0}", uiText("请检查连接或文件访问权限后重试。")) }));
   }
 }
 
@@ -90,7 +90,7 @@ function buildMusicCard(track, listRef, idx) {
 
   const playFab = el("button", {
     className: "card-play-fab",
-    title: uiText("播放"),
+    title: () => uiText("播放"),
     onClick: (e) => {
       e.stopPropagation();
       playFromList(listRef, idx);
@@ -103,6 +103,6 @@ function buildMusicCard(track, listRef, idx) {
   }, [
     el("div", { className: "card-cover-wrap" }, [coverNode, playFab]),
     el("div", { className: "card-title", textContent: track.title }),
-    el("div", { className: "card-sub", textContent: artistLabel(track) }),
+    el("div", { className: "card-sub", textContent: () => artistLabel(track) }),
   ]);
 }

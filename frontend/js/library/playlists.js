@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { SVG_NOTE, SVG_HEART_EMPTY, SVG_HEART_FULL, svgNode } from "../core/icons.js";
 import { openInputDialog, el, showToast } from "../core/ui.js";
@@ -22,7 +22,7 @@ export function renderSidebarPlaylists() {
       }, [
         el("span", { style: "display:inline-flex;align-items:center;gap:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" }, [
           svgNode(SVG_NOTE),
-          document.createTextNode(playlistName(pl)),
+          el("span", { textContent: () => playlistName(pl) }),
         ]),
         el("span", { className: "muted", textContent: String((pl.tracks || []).length) }),
       ])
@@ -67,7 +67,7 @@ export async function openAlbumView(track, opts = {}) {
   updateAlbumFavBtn();
 
   $("al-hero-title").textContent = track.album;
-  $("al-hero-sub").textContent = uiText("{0} · 正在加载专辑曲目...", track.artist || "");
+  bindLabel($("al-hero-sub"), "textContent", () => uiText("{0} · 正在加载专辑曲目...", track.artist || ""));
   $("al-hero-desc").textContent = "";
   const heroCover = $("al-hero-cover");
   if (track.cover) {
@@ -75,7 +75,7 @@ export async function openAlbumView(track, opts = {}) {
   } else {
     heroCover.replaceChildren(svgNode(SVG_NOTE));
   }
-  $("album-tracks").replaceChildren(el("p", { className: "muted", textContent: uiText("正在加载专辑内容...") }));
+  $("album-tracks").replaceChildren(el("p", { className: "muted", textContent: () => uiText("正在加载专辑内容...") }));
 
   try {
     const res = await apiGet(
@@ -92,14 +92,14 @@ export async function openAlbumView(track, opts = {}) {
     updateAlbumFavBtn();
 
     $("al-hero-title").textContent = state.currentAlbum.title;
-    const metaParts = [state.currentAlbum.artist, al.date, uiText("{0} 首歌曲", tracks.length)].filter(Boolean);
-    $("al-hero-sub").textContent = metaParts.join(" · ");
+    const metaParts = () => [state.currentAlbum.artist, al.date, uiText("{0} 首歌曲", tracks.length)].filter(Boolean);
+    bindLabel($("al-hero-sub"), "textContent", () => metaParts().join(" · "));
     $("al-hero-desc").textContent = al.desc || "";
     if (state.currentAlbum.cover) heroCover.replaceChildren(el("img", { src: state.currentAlbum.cover, alt: state.currentAlbum.title }));
     renderTrackList($("album-tracks"), tracks, { context: "album" });
   } catch (err) {
     if (state.currentNavEntry !== entry) return;
-    $("album-tracks").replaceChildren(el("p", { className: "muted", textContent: uiText("加载专辑失败: {0}", err.message) }));
+    $("album-tracks").replaceChildren(el("p", { className: "muted", textContent: () => uiText("加载专辑失败: {0}", uiText("请检查连接或文件访问权限后重试。")) }));
   }
 }
 
@@ -136,17 +136,17 @@ export function openPlaylistView(plId, opts = {}) {
   switchView("playlist", opts);
   const pl = (state.library.playlists || []).find((p) => p.id === plId);
   if (!pl) return;
-  $("pl-hero-title").textContent = playlistName(pl);
+  bindLabel($("pl-hero-title"), "textContent", () => playlistName(pl));
   const tracks = pl.tracks || [];
-  const createdStr = pl.created_at ? uiText("{0} 创建 · ", pl.created_at) : "";
-  $("pl-hero-sub").textContent = uiText("{0}{1} 首歌曲", createdStr, tracks.length);
-  $("pl-hero-desc").textContent = pl.description || uiText("点击右上角「编辑」可完善歌单名称、封面与简介");
+  const createdStr = () => pl.created_at ? uiText("{0} 创建 · ", pl.created_at) : "";
+  bindLabel($("pl-hero-sub"), "textContent", () => uiText("{0}{1} 首歌曲", createdStr(), tracks.length));
+  bindLabel($("pl-hero-desc"), "textContent", () => pl.description || uiText("点击右上角「编辑」可完善歌单名称、封面与简介"));
   if ($("pl-tab-count")) $("pl-tab-count").textContent = String(tracks.length);
 
   const heroCover = $("pl-hero-cover");
   const customCover = pl.cover || tracks.find((t) => t.cover)?.cover;
   if (customCover) {
-    heroCover.replaceChildren(el("img", { src: customCover, alt: playlistName(pl) }));
+    heroCover.replaceChildren(el("img", { src: customCover, alt: () => playlistName(pl) }));
   } else {
     heroCover.replaceChildren(svgNode(SVG_NOTE));
   }
@@ -299,10 +299,10 @@ export function openPlaylistPicker(tracksOrTrack) {
         },
       }, [
         el("div", {}, [
-          el("div", { className: "track-name", textContent: playlistName(pl) }),
-          el("div", { className: "track-artist", textContent: uiText("{0} 首歌曲", (pl.tracks || []).length) }),
+          el("div", { className: "track-name", textContent: () => playlistName(pl) }),
+          el("div", { className: "track-artist", textContent: () => uiText("{0} 首歌曲", (pl.tracks || []).length) }),
         ]),
-        el("span", { className: "btn btn-ghost btn-sm", textContent: uiText("添加") }),
+        el("span", { className: "btn btn-ghost btn-sm", textContent: () => uiText("添加") }),
       ])
     )
   );

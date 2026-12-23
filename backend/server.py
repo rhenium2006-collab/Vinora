@@ -111,7 +111,12 @@ class VinoraHandler(BaseHTTPRequestHandler):
         if handler is None:
             self._send_json({"error": "Unknown endpoint"}, status=404)
             return
-        handler(self, params, config.load_config())
+        try:
+            cfg = {} if path == "/api/health" else config.load_config()
+        except OSError:
+            self._send_json({"error": "storage_unavailable"}, status=503)
+            return
+        handler(self, params, cfg)
 
 
 def run_server(port: int = 8765):

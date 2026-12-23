@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { state, audio, $, reducedMotion } from "../core/state.js";
 import {
   SVG_PLAY,
@@ -155,7 +155,7 @@ audio.addEventListener("error", () => {
   if (!audio.src || !state.currentTrack) return;
   setPlayLoadingState(false);
   setPlayBtnState(false);
-  $("btn-decoder-pill").textContent = uiText("音源不可用");
+  bindLabel($("btn-decoder-pill"), "textContent", () => uiText("音源不可用"));
   if (getTrackVideoUrl(state.currentTrack)) {
     showToast(uiText("该曲目音频流暂不可用，可点击「看视频」在浏览器打开"));
   } else {
@@ -250,3 +250,5 @@ $("volume-bar").addEventListener("input", (e) => {
   if ($("volume-bar")) $("volume-bar").value = s;
   if ($("np-volume-bar")) { $("np-volume-bar").value = s; syncNpRangePct($("np-volume-bar")); }
 })();
+
+document.addEventListener("vinora-language", () => { syncPlayModeUI(); setPlayBtnState(!audio.paused); });

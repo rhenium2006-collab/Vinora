@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
 import { apiGet, apiPost } from "../core/api.js";
@@ -7,12 +7,12 @@ import { renderTrackList } from "./tracks.js";
 // Cloud Music
 export async function loadCloudTracks() {
   const listEl = $("cloud-tracks");
-  listEl.replaceChildren(el("p", { className: "muted", textContent: uiText("正在加载云盘音乐...") }));
+  listEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("正在加载云盘音乐...") }));
   try {
     const data = await apiGet("/api/cloud/list");
     renderTrackList(listEl, data.tracks || []);
   } catch (err) {
-    listEl.replaceChildren(el("p", { className: "muted", textContent: uiText("加载云盘失败: {0}", err.message) }));
+    listEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("加载云盘失败: {0}", uiText("请检查连接或文件访问权限后重试。")) }));
   }
 }
 
@@ -24,19 +24,19 @@ function openCloudModal(type) {
   state.cloudModalType = type;
   const body = $("cloud-modal-body");
   if (type === "webdav") {
-    $("cloud-modal-title").textContent = uiText("添加 WebDAV 云盘（Alist / 阿里云盘 / NAS）");
+    bindLabel($("cloud-modal-title"), "textContent", () => uiText("添加 WebDAV 云盘（Alist / 阿里云盘 / NAS）"));
     body.replaceChildren(
-      el("input", { id: "wd-name", type: "text", placeholder: uiText("名称（如：我的 Alist 音乐库）") }),
-      el("input", { id: "wd-url", type: "text", placeholder: uiText("WebDAV 地址（如 http://127.0.0.1:5244/dav/Music）") }),
-      el("input", { id: "wd-user", type: "text", placeholder: uiText("用户名（可选）") }),
-      el("input", { id: "wd-pass", type: "password", placeholder: uiText("密码（可选）") })
+      el("input", { id: "wd-name", type: "text", placeholder: () => uiText("名称（如：我的 Alist 音乐库）") }),
+      el("input", { id: "wd-url", type: "text", placeholder: () => uiText("WebDAV 地址（如 http://127.0.0.1:5244/dav/Music）") }),
+      el("input", { id: "wd-user", type: "text", placeholder: () => uiText("用户名（可选）") }),
+      el("input", { id: "wd-pass", type: "password", placeholder: () => uiText("密码（可选）") })
     );
   } else {
-    $("cloud-modal-title").textContent = uiText("添加云端音频直链");
+    bindLabel($("cloud-modal-title"), "textContent", () => uiText("添加云端音频直链"));
     body.replaceChildren(
-      el("input", { id: "cl-title", type: "text", placeholder: uiText("歌曲名") }),
-      el("input", { id: "cl-artist", type: "text", placeholder: uiText("歌手（可选）") }),
-      el("input", { id: "cl-url", type: "text", placeholder: uiText("音频直链 URL (https://...)") })
+      el("input", { id: "cl-title", type: "text", placeholder: () => uiText("歌曲名") }),
+      el("input", { id: "cl-artist", type: "text", placeholder: () => uiText("歌手（可选）") }),
+      el("input", { id: "cl-url", type: "text", placeholder: () => uiText("音频直链 URL (https://...)") })
     );
   }
   $("cloud-dialog").showModal();

@@ -1,4 +1,4 @@
-import { uiText } from "./i18n.js";
+import { bindLabel, uiText } from "./i18n.js";
 import { $ } from "./state.js";
 import { svgNode, SOURCE_ICONS } from "./icons.js";
 
@@ -59,7 +59,8 @@ export function openConfirmDialog(title, msg) {
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
-    if (k === "className") node.className = v;
+    if (typeof v === "function" && !k.startsWith("on")) bindLabel(node, k, v);
+    else if (k === "className") node.className = v;
     else if (k === "textContent") node.textContent = v;
     else if (k.startsWith("on") && typeof v === "function") {
       node.addEventListener(k.slice(2).toLowerCase(), v);
@@ -104,6 +105,6 @@ export function sourceBadge(source, label) {
     className: `badge ${clsMap[source] || "badge-local"}`,
   }, [
     iconHtml ? svgNode(iconHtml) : null,
-    document.createTextNode(label || source),
+    el("span", { textContent: () => (typeof label === "function" ? label() : label) || source }),
   ]);
 }

@@ -25,7 +25,7 @@ const fs = require("node:fs");
   global.window = {};
   global.NodeFilter = { SHOW_TEXT: 4 };
   global.document = {
-    documentElement: {},
+    documentElement: {}, dispatchEvent() {},
     body: { style: { removeProperty() {} } },
     createTreeWalker: () => ({ currentNode: null, nextNode() {
       if (this.currentNode) return null;
@@ -43,7 +43,9 @@ const fs = require("node:fs");
   assert.equal(picker.value, "en");
   picker.value = "zh-CN";
   picker.change();
-  assert.equal(reloads, 1);
+  assert.equal(reloads, 0);
+  assert.equal(heading.data, "设置");
+  assert.equal(document.documentElement.lang, "zh-CN");
   const zh = await import("../frontend/js/core/i18n.js?reload");
   assert.equal(zh.language, "zh-CN");
   assert.equal(zh.uiText("设置"), "设置");

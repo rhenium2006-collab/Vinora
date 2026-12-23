@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { state, audio, $ } from "../core/state.js";
 import { openConfirmDialog } from "../core/ui.js";
 import { renderTrackList } from "./tracks.js";
@@ -13,9 +13,9 @@ try {
 } catch {}
 
 export function renderRecent() {
-  $("recent-summary").textContent = listeningHistory.length
+  bindLabel($("recent-summary"), "textContent", () => listeningHistory.length
     ? uiText("最近听过的 {0} 首歌曲 · 仅保存在此设备", listeningHistory.length)
-    : uiText("播放歌曲后会出现在这里");
+    : uiText("播放歌曲后会出现在这里"));
   $("recent-play").disabled = $("recent-clear").disabled = !listeningHistory.length;
   renderTrackList($("recent-tracks"), listeningHistory);
 }
@@ -43,6 +43,6 @@ audio.addEventListener("playing", () => {
   setPlayBtnState(true);
   rememberPlayback(state.currentTrack);
   if (state.currentTrack && state.currentTrack.source !== "local") {
-    $("btn-decoder-pill").textContent = uiText("在线流媒体");
+    bindLabel($("btn-decoder-pill"), "textContent", () => uiText("在线流媒体"));
   }
 });

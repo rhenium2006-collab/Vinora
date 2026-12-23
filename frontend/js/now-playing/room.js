@@ -1,4 +1,4 @@
-import { artistLabel, uiText } from "../core/i18n.js";
+import { bindLabel, artistLabel, uiText } from "../core/i18n.js";
 import { bindKnob } from "./knob.js";
 import { $, audio, state } from "../core/state.js";
 import { el, formatTime, showToast } from "../core/ui.js";
@@ -7,10 +7,10 @@ import { startSpectrum, stopSpectrum } from "./visualizer.js";
 import { syncActiveLyric } from "../lyrics/sync.js";
 
 const rooms = [
-  ["classic", uiText("经典频谱"), uiText("封面与实时声场")],
-  ["vinyl", uiText("胡桃木唱机"), uiText("拨动开关 · 唱针落下")],
-  ["tape", uiText("银色随身听"), uiText("按下琴键 · 磁带转动")],
-  ["radio", uiText("暮色电台"), uiText("滑动刻度 · 调整进度")],
+  ["classic", "经典频谱", "封面与实时声场"],
+  ["vinyl", "胡桃木唱机", "拨动开关 · 唱针落下"],
+  ["tape", "银色随身听", "按下琴键 · 磁带转动"],
+  ["radio", "暮色电台", "滑动刻度 · 调整进度"],
 ];
 const overlay = $("now-playing-overlay");
 const face = $("machine-face");
@@ -18,39 +18,41 @@ const seek = $("room-seek");
 let current = "classic";
 let stored = false;
 
-const dial = `<label class="room-volume" title="${uiText("外圈旋转 · 中心上下或左右拖动 · 滚轮调节 · 按住 Shift 微调")}">
-  <span class="room-knob"></span><input type="range" min="0" max="100" step="1" aria-label="${uiText("音量")}">
-  <span class="vol-legend">VOL <output></output></span></label>`;
-const skip = (kind, label) => `<button type="button" data-key="${kind}" aria-label="${label}" title="${label}">${$("btn-"+kind).innerHTML}</button>`;
-const keys = `<div class="deck-keys">${skip("prev",uiText("上一首"))}<button type="button" data-key="play"><span class="deck-icon"></span></button>${skip("next",uiText("下一首"))}</div>`;
-const screws = '<i class="screw"></i>'.repeat(4);
-const machines = {
-  vinyl: `<div class="wood-bed">
-    <div class="platter"><div class="grooves"><div class="paper-label"><div class="disc-image"></div><i></i></div></div></div>
-    <div class="arm-pivot"><div class="arm-wand"><i></i></div></div>
-    <div class="plate-name"><b>Vinora</b> MODEL 33</div>
-    <div class="deck-keys"><button type="button" data-key="play" class="flip-switch"><i class="deck-icon"></i><span>START / STOP</span></button>
-      ${skip("prev",uiText("上一首"))}${skip("next",uiText("下一首"))}</div>
-    ${dial}<div class="speed-text">33⅓ &nbsp; • &nbsp; STEREO</div></div>`,
-  tape: `<div class="silver-body">
-    <div class="deck-heading"><b>OMNI</b><span>STEREO CASSETTE PLAYER &nbsp; / &nbsp; T–80</span><i class="deck-led"></i></div>
-    <div class="cassette-door"><div class="cassette">${screws}
-      <div class="cassette-label"><strong>A</strong><em class="tape-song"></em><b>90</b></div>
-      <div class="tape-window"><div class="reel"><i></i></div><div class="tape-scale">│││││││││││</div><div class="reel"><i></i></div></div>
-      <div class="tape-stripe"></div><div class="tape-edge"><i></i><i></i></div>
-    </div></div>
-    <div class="tape-grille"></div>${keys}${dial}</div>`,
-  radio: `<div class="radio-case"><div class="radio-panel">
-    <div class="speaker-grille"><div class="radio-brand">Vinora<span>STEREO</span></div></div>
-    <div class="tuner"><div class="station"><i class="deck-led"></i> ON AIR <b>FM</b></div>
-      <div class="radio-title"></div>
-      <div class="tuning-glass"><div class="tuning-labels"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
-        <div class="tuning-ruler"></div><i class="needle"></i>
-        <input class="radio-seek" type="range" min="0" max="100" step=".05" aria-label="${uiText("调谐 · 播放进度")}" title="${uiText("拖动刻度调整进度")}"></div>
-      <div class="tuning-caption">TUNING &nbsp; • &nbsp; TRACK POSITION</div>
-    </div>${keys}${dial}
-  </div></div>`
-};
+function machineMarkup(key) {
+  const dial = `<label class="room-volume" title="${uiText("外圈旋转 · 中心上下或左右拖动 · 滚轮调节 · 按住 Shift 微调")}">
+    <span class="room-knob"></span><input type="range" min="0" max="100" step="1" aria-label="${uiText("音量")}">
+    <span class="vol-legend">VOL <output></output></span></label>`;
+  const skip = (kind, label) => `<button type="button" data-key="${kind}" aria-label="${label}" title="${label}">${$("btn-"+kind).innerHTML}</button>`;
+  const keys = `<div class="deck-keys">${skip("prev",uiText("上一首"))}<button type="button" data-key="play"><span class="deck-icon"></span></button>${skip("next",uiText("下一首"))}</div>`;
+  const screws = '<i class="screw"></i>'.repeat(4);
+  return {
+    vinyl: `<div class="wood-bed">
+      <div class="platter"><div class="grooves"><div class="paper-label"><div class="disc-image"></div><i></i></div></div></div>
+      <div class="arm-pivot"><div class="arm-wand"><i></i></div></div>
+      <div class="plate-name"><b>Vinora</b> MODEL 33</div>
+      <div class="deck-keys"><button type="button" data-key="play" class="flip-switch"><i class="deck-icon"></i><span>START / STOP</span></button>
+        ${skip("prev",uiText("上一首"))}${skip("next",uiText("下一首"))}</div>
+      ${dial}<div class="speed-text">33⅓ &nbsp; • &nbsp; STEREO</div></div>`,
+    tape: `<div class="silver-body">
+      <div class="deck-heading"><b>VINORA</b><span>STEREO CASSETTE PLAYER &nbsp; / &nbsp; T–80</span><i class="deck-led"></i></div>
+      <div class="cassette-door"><div class="cassette">${screws}
+        <div class="cassette-label"><strong>A</strong><em class="tape-song"></em><b>90</b></div>
+        <div class="tape-window"><div class="reel"><i></i></div><div class="tape-scale">│││││││││││</div><div class="reel"><i></i></div></div>
+        <div class="tape-stripe"></div><div class="tape-edge"><i></i><i></i></div>
+      </div></div>
+      <div class="tape-grille"></div>${keys}${dial}</div>`,
+    radio: `<div class="radio-case"><div class="radio-panel">
+      <div class="speaker-grille"><div class="radio-brand">Vinora<span>STEREO</span></div></div>
+      <div class="tuner"><div class="station"><i class="deck-led"></i> ON AIR <b>FM</b></div>
+        <div class="radio-title"></div>
+        <div class="tuning-glass"><div class="tuning-labels"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
+          <div class="tuning-ruler"></div><i class="needle"></i>
+          <input class="radio-seek" type="range" min="0" max="100" step=".05" aria-label="${uiText("调谐 · 播放进度")}" title="${uiText("拖动刻度调整进度")}"></div>
+        <div class="tuning-caption">TUNING &nbsp; • &nbsp; TRACK POSITION</div>
+      </div>${keys}${dial}
+    </div></div>`
+  }[key] || "";
+}
 
 function syncMetadata() {
   if (!overlay.dataset.room) return;
@@ -58,7 +60,7 @@ function syncMetadata() {
   overlay.classList.toggle("room-empty", !track);
   const title = track?.title || uiText("选择一首歌");
   $("room-title").textContent = title;
-  $("room-artist").textContent = artistLabel(track) || uiText("按播放键开始聆听，或返回曲库选歌");
+  bindLabel($("room-artist"), "textContent", () => artistLabel(track) || uiText("按播放键开始聆听，或返回曲库选歌"));
   for (const node of face.querySelectorAll(".tape-song,.radio-title")) node.textContent = title;
   for (const holder of [$("room-art"), face.querySelector(".disc-image")]) {
     if (!holder) continue;
@@ -89,7 +91,7 @@ function syncSwitch() {
   const playing = !audio.paused && !audio.ended && !audio.error;
   face.classList.toggle("engaged", playing && !loading);
   face.classList.toggle("buffering", loading);
-  key.title = playing ? uiText("暂停") : uiText("播放");
+  bindLabel(key, "title", () => playing ? uiText("暂停") : uiText("播放"));
   key.setAttribute("aria-label", key.title);
   key.setAttribute("aria-pressed", String(playing));
   const icon = key.querySelector(".deck-icon");
@@ -145,7 +147,7 @@ function setRoom(key, persist = true) {
   for (const button of document.querySelectorAll("[data-room-choice]")) {
     button.setAttribute("aria-pressed", String(button.dataset.roomChoice === key));
   }
-  face.innerHTML = machines[key] || "";
+  face.innerHTML = machineMarkup(key);
   if (physical) bindKnob(face.querySelector(".room-volume"));
   syncMetadata();
   syncSwitch();
@@ -157,10 +159,10 @@ function setRoom(key, persist = true) {
 for (const [key, name, description] of rooms) {
   for (const group of [$("room-settings-options"), $("room-options")]) {
     const button = el("button", {
-      type: "button", "data-room-choice": key, title: description,
+      type: "button", "data-room-choice": key, title: () => uiText(description),
       onClick: () => setRoom(key),
-    }, [el("i", {"aria-hidden":"true"}), el("span", {textContent:name})]);
-    if (group.id === "room-settings-options") button.append(el("small", {textContent:description}));
+    }, [el("i", {"aria-hidden":"true"}), el("span", {textContent:() => uiText(name)})]);
+    if (group.id === "room-settings-options") button.append(el("small", {textContent:() => uiText(description)}));
     group.append(button);
   }
 }
@@ -206,3 +208,5 @@ try {
   if (rooms.some(item => item[0] === key)) { current = key; stored = true; }
 } catch {}
 setRoom(current, false);
+
+document.addEventListener("vinora-language", () => setRoom(current, false));

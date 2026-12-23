@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { state, audio, $ } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
 import { apiGet } from "../core/api.js";
@@ -92,9 +92,9 @@ function updateGains(initial) {
   const level = 10 ** (db / 20);
   smooth(preampNode.gain, level, level < preampNode.gain.value ? .003 : .035);
   eqFilters.forEach((f, i) => smooth(f.gain, state.eqEnabled ? state.eqGains[i] : 0, .012));
-  $("eq-headroom").textContent = compensation
+  bindLabel($("eq-headroom"), "textContent", () => compensation
     ? uiText("防削波补偿 −") + compensation.toFixed(1) + uiText(" dB · 实际前级 ") + db.toFixed(1) + " dB"
-    : "";
+    : "");
 }
 
 function applyAudioDSP() {
@@ -196,7 +196,7 @@ function renderEQBands() {
   const preampCol = el("div", { className: "eq-band eq-band-preamp" }, [
     preDbText,
     el("div", { className: "eq-slider-wrap" }, [preSlider]),
-    el("div", { className: "eq-freq", textContent: uiText("前级") }),
+    el("div", { className: "eq-freq", textContent: () => uiText("前级") }),
   ]);
 
   const bandCols = EQ_FREQS.map((freq, idx) => {
@@ -271,22 +271,20 @@ export async function refreshDecoderPanel() {
   $("cfg-force-coreaudio").checked = state.forceCoreAudio;
   try {
     const caps = await apiGet("/api/decoder/status");
-    $("decoder-engine-caps").textContent =
-      `CoreAudio (afconvert): ${caps.afconvert ? uiText("可用 ✓") : uiText("不可用")} · ` +
+    bindLabel($("decoder-engine-caps"), "textContent", () => `CoreAudio (afconvert): ${caps.afconvert ? uiText("可用 ✓") : uiText("不可用")} · ` +
       uiText("afinfo 探针: {0} · ", caps.afinfo ? uiText("可用 ✓") : uiText("不可用")) +
-      uiText("Web Audio 10段 DSP: {0}", caps.webaudio_eq ? uiText("已就绪 ✓") : uiText("不可用"));
+      uiText("Web Audio 10段 DSP: {0}", caps.webaudio_eq ? uiText("已就绪 ✓") : uiText("不可用")));
   } catch {}
   if (state.decoderInfo) {
     const d = state.decoderInfo;
-    $("decoder-track-details").textContent =
-      uiText("编码格式：{0} · 采样率：{1} kHz · ", d.codec || d.format, (d.sample_rate / 1000).toFixed(1)) +
+    bindLabel($("decoder-track-details"), "textContent", () => uiText("编码格式：{0} · 采样率：{1} kHz · ", d.codec || d.format, (d.sample_rate / 1000).toFixed(1)) +
       uiText("位深：{0}-bit · 声道：{1}ch · 码率：{2} kbps · ", d.bit_depth, d.channels, d.bitrate_kbps) +
-      uiText("大小：{0} MB · 解码引擎：{1}", d.size_mb, d.decoder_engine);
+      uiText("大小：{0} MB · 解码引擎：{1}", d.size_mb, d.decoder_engine));
   } else if (state.currentTrack) {
-    $("decoder-track-details").textContent =
-      uiText("当前播放：{0} ({1}) · WebKit 流媒体解码", state.currentTrack.title, uiText(state.currentTrack.source_label) || state.currentTrack.source);
+    const track = state.currentTrack;
+    bindLabel($("decoder-track-details"), "textContent", () => uiText("当前播放：{0} ({1}) · WebKit 流媒体解码", track.title, uiText(track.source_label) || track.source));
   } else {
-    $("decoder-track-details").textContent = uiText("尚未播放本地音轨");
+    bindLabel($("decoder-track-details"), "textContent", () => uiText("尚未播放本地音轨"));
   }
 }
 

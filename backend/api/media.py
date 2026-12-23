@@ -4,15 +4,23 @@ import time
 import urllib.parse
 from pathlib import Path
 
-from backend import decoder
+from backend import config, decoder
 from backend.sources import bilibili, cloud_music, local_music, qq_music, youtube
 from backend.api import catalog, streaming
 
 
 def get_local_scan(handler, qs, cfg):
     force = (qs.get("rescan") or ["0"])[0] == "1"
-    tracks = local_music.scan_folders(cfg.get("local_folders", []), force_rescan=force)
-    handler._send_json({"tracks": tracks, "folders": cfg.get("local_folders", [])})
+    folders = cfg.get("local_folders", [])
+    available = []
+    for folder in folders:
+        try:
+            config.require_volume(folder)
+        except OSError:
+            continue
+        available.append(folder)
+    tracks = local_music.scan_folders(available, force_rescan=force)
+    handler._send_json({"tracks": tracks, "folders": folders, "drive_missing": len(available) != len(folders)})
 
 
 def get_local_video(handler, qs, cfg):

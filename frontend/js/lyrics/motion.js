@@ -93,3 +93,10 @@ new IntersectionObserver(preview).observe(sample);
 for (const event of ["playing", "seeked", "pause", "ratechange"]) audio.addEventListener(event, tick);
 document.addEventListener("visibilitychange", () => { tick(); preview(); });
 reducedMotion.addEventListener("change", () => changeMotion(mode, true));
+
+document.addEventListener("vinora-language", () => {
+  for (const control of selectors) {
+    choices.forEach((button, index) => { control.options[index].text = button.textContent; });
+  }
+  changeMotion(mode, true);
+});

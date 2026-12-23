@@ -234,3 +234,11 @@ credentials.*
 *.m4a
 *.wav
 AGENTS.md
+*.cer
+*.p8
+*.provisionprofile
+*.entitlements.local
+*.xcconfig.local
+*.spec
+*.db-shm
+*.db-wal

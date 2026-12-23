@@ -1,4 +1,4 @@
-import { artistLabel, uiText } from "../core/i18n.js";
+import { bindLabel, artistLabel, uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import {
   SVG_PLAY,
@@ -44,7 +44,7 @@ export function updateBatchBar() {
     return;
   }
   bar.classList.remove("hidden");
-  $("batch-count").textContent = uiText("已选 {0} 首", count);
+  bindLabel($("batch-count"), "textContent", () => uiText("已选 {0} 首", count));
   const hasLocal = Array.from(state.selectedTracks.values()).some((t) => t.source === "local");
   $("btn-batch-cover").disabled = !hasLocal;
   $("btn-batch-cover").style.opacity = hasLocal ? "1" : "0.45";
@@ -109,10 +109,10 @@ function buildTrackListHeader() {
     });
   }
 
-  const rTitle = el("div", { className: "col-resizer", title: uiText("拖动调整曲名列宽") });
-  const rAlbum = el("div", { className: "col-resizer", title: uiText("拖动调整专辑列宽") });
-  const rSource = el("div", { className: "col-resizer", title: uiText("拖动调整来源列宽") });
-  const rTime = el("div", { className: "col-resizer", title: uiText("拖动调整时长列宽") });
+  const rTitle = el("div", { className: "col-resizer", title: () => uiText("拖动调整曲名列宽") });
+  const rAlbum = el("div", { className: "col-resizer", title: () => uiText("拖动调整专辑列宽") });
+  const rSource = el("div", { className: "col-resizer", title: () => uiText("拖动调整来源列宽") });
+  const rTime = el("div", { className: "col-resizer", title: () => uiText("拖动调整时长列宽") });
   attachColDrag(rTitle, "title");
   attachColDrag(rAlbum, "album");
   attachColDrag(rSource, "source");
@@ -120,11 +120,11 @@ function buildTrackListHeader() {
 
   return el("div", { className: "track-list-header" }, [
     el("div", { textContent: "" }),
-    el("div", { className: "track-header-cell" }, [el("span", { textContent: uiText("曲目 / 歌手") }), rTitle]),
-    el("div", { className: "track-header-cell" }, [el("span", { textContent: uiText("专辑 / 合集") }), rAlbum]),
-    el("div", { className: "track-header-cell" }, [el("span", { textContent: uiText("来源") }), rSource]),
-    el("div", { className: "track-header-cell" }, [el("span", { textContent: uiText("时长") }), rTime]),
-    el("div", { textContent: uiText("操作"), style: "text-align:right;padding-right:6px;" }),
+    el("div", { className: "track-header-cell" }, [el("span", { textContent: () => uiText("曲目 / 歌手") }), rTitle]),
+    el("div", { className: "track-header-cell" }, [el("span", { textContent: () => uiText("专辑 / 合集") }), rAlbum]),
+    el("div", { className: "track-header-cell" }, [el("span", { textContent: () => uiText("来源") }), rSource]),
+    el("div", { className: "track-header-cell" }, [el("span", { textContent: () => uiText("时长") }), rTime]),
+    el("div", { textContent: () => uiText("操作"), style: "text-align:right;padding-right:6px;" }),
   ]);
 }
 
@@ -146,7 +146,7 @@ export function renderTrackList(container, tracks, opts = {}) {
   }
 
   if (!tracks || tracks.length === 0) {
-    container.replaceChildren(el("p", { className: "muted", textContent: uiText("暂无曲目") }));
+    container.replaceChildren(el("p", { className: "muted", textContent: () => uiText("暂无曲目") }));
     return;
   }
   container.replaceChildren(
@@ -176,8 +176,8 @@ export function renderTrackList(container, tracks, opts = {}) {
       const thumbBtn = el("button", {
         type: "button",
         className: "track-thumb-btn",
-        "aria-label": uiText("播放 {0} · {1}", track.title, artistLabel(track) || ""),
-        title: track.media_type === "video" ? uiText("点击播放视频") : uiText("点击封面播放"),
+        "aria-label": () => uiText("播放 {0} · {1}", track.title, artistLabel(track) || ""),
+        title: () => track.media_type === "video" ? uiText("点击播放视频") : uiText("点击封面播放"),
         onClick: (e) => {
           e.stopPropagation();
           if (track.media_type === "video") playLocalVideo(track);
@@ -192,7 +192,7 @@ export function renderTrackList(container, tracks, opts = {}) {
       const revealBtn = track.source === "local" && track.file_path
         ? el("button", {
             className: "icon-btn",
-            title: uiText("在访达中打开所在目录"),
+            title: () => uiText("在访达中打开所在目录"),
             onClick: (e) => {
               e.stopPropagation();
               revealLocalFile(track.file_path);
@@ -203,7 +203,7 @@ export function renderTrackList(container, tracks, opts = {}) {
       const editBtn = track.source === "local"
         ? el("button", {
             className: "icon-btn",
-            title: uiText("编辑歌曲名称、封面与歌词（仅本地音乐）"),
+            title: () => uiText("编辑歌曲名称、封面与歌词（仅本地音乐）"),
             onClick: (e) => {
               e.stopPropagation();
               openTrackInfoEditor(track);
@@ -213,7 +213,7 @@ export function renderTrackList(container, tracks, opts = {}) {
 
       const plBtn = el("button", {
         className: "icon-btn",
-        title: uiText("添加到播放列表"),
+        title: () => uiText("添加到播放列表"),
         onClick: (e) => {
           e.stopPropagation();
           openPlaylistPicker(track);
@@ -224,8 +224,8 @@ export function renderTrackList(container, tracks, opts = {}) {
       const watchVideoBtn = videoUrl
         ? el("button", {
             className: "icon-btn",
-            title: uiText("在浏览器中看视频"),
-            "aria-label": uiText("在浏览器中看视频"),
+            title: () => uiText("在浏览器中看视频"),
+            "aria-label": () => uiText("在浏览器中看视频"),
             onClick: (e) => {
               e.stopPropagation();
               openExternalUrl(videoUrl);
@@ -235,7 +235,7 @@ export function renderTrackList(container, tracks, opts = {}) {
 
       const favBtn = el("button", {
         className: "icon-btn",
-        title: uiText("收藏"),
+        title: () => uiText("收藏"),
         onClick: (e) => {
           e.stopPropagation();
           toggleFavorite(track, favBtn);
@@ -245,7 +245,7 @@ export function renderTrackList(container, tracks, opts = {}) {
       const removeBtn = opts.playlistId
         ? el("button", {
             className: "icon-btn",
-            title: uiText("从播放列表移除"),
+            title: () => uiText("从播放列表移除"),
             onClick: async (e) => {
               e.stopPropagation();
               const pl = state.library.playlists.find((p) => p.id === opts.playlistId);
@@ -258,7 +258,7 @@ export function renderTrackList(container, tracks, opts = {}) {
           }, [svgNode(SVG_CLOSE)])
         : null;
 
-      const badgeText =
+      const badgeText = () =>
         track.media_type === "video"
           ? uiText("视频 · {0}", track.format || "MP4")
           : (track.source === "local" && track.format ? uiText("本地 · {0}", track.format) : uiText(track.source_label));
@@ -274,9 +274,9 @@ export function renderTrackList(container, tracks, opts = {}) {
       if (track.vip_status === "vip") {
         vipNode = el("span", { className: "vip-pill vip-pill-vip", textContent: "VIP" });
       } else if (track.vip_status === "paid") {
-        vipNode = el("span", { className: "vip-pill vip-pill-vip", textContent: uiText("付费") });
+        vipNode = el("span", { className: "vip-pill vip-pill-vip", textContent: () => uiText("付费") });
       } else if (track.vip_status === "free") {
-        vipNode = el("span", { className: "vip-pill vip-pill-free", textContent: uiText("免费") });
+        vipNode = el("span", { className: "vip-pill vip-pill-free", textContent: () => uiText("免费") });
       }
 
       const rowNode = el("div", {
@@ -315,12 +315,12 @@ export function renderTrackList(container, tracks, opts = {}) {
             vipNode,
             popNode,
           ]),
-          el("div", { className: "track-artist", textContent: artistLabel(track) }),
+          el("div", { className: "track-artist", textContent: () => artistLabel(track) }),
         ]),
         el("div", {
           className: `track-album ${track.album && track.album !== "Unknown Album" ? "track-album-link" : ""}`,
           textContent: track.album || "-",
-          title: track.album && track.album !== "Unknown Album" ? uiText("查看专辑：{0}", track.album) : "",
+          title: () => track.album && track.album !== "Unknown Album" ? uiText("查看专辑：{0}", track.album) : "",
           onClick: (e) => {
             if (state.multiSelectMode) return;
             if (track.album && track.album !== "Unknown Album") {
@@ -363,7 +363,7 @@ $("btn-batch-cover").addEventListener("click", () => {
   }
   state.batchCoverPath = "";
   $("batch-cover-url").value = "";
-  $("batch-cover-hint").textContent = uiText("将为选中的 {0} 首本地音乐统一更换封面（非本地曲目已自动忽略）", localSelected.length);
+  bindLabel($("batch-cover-hint"), "textContent", () => uiText("将为选中的 {0} 首本地音乐统一更换封面（非本地曲目已自动忽略）", localSelected.length));
   $("batch-cover-dialog").showModal();
 });
 
@@ -428,6 +428,8 @@ $("btn-batch-delete").addEventListener("click", async () => {
   if (res.ok) {
     toggleMultiSelect(false);
     loadLocalTracks();
-    showToast(uiText("已将 {0} 首歌曲移至废纸篓", res.deleted));
+    showToast(res.deleted === localPaths.length
+      ? uiText("已将 {0} 首歌曲移至废纸篓", res.deleted)
+      : uiText("部分文件未移至废纸篓。请检查访达权限。"));
   }
 });

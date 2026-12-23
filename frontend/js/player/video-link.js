@@ -26,8 +26,8 @@ import { renderQueue } from "./queue.js";
       el("div", { style: "display:flex;align-items:center;gap:10px;padding-bottom:6px;" }, [
         al.cover ? el("img", { src: al.cover, alt: "", style: "width:44px;height:44px;border-radius:6px;object-fit:cover;flex-shrink:0;" }) : null,
         el("div", { style: "min-width:0;flex:1;" }, [
-          el("div", { textContent: al.title || tracks[0]?.title || uiText("视频曲目"), style: "font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" }),
-          el("div", { textContent: uiText("{0} · 共 {1} 首", al.artist || tracks[0]?.artist || "", tracks.length), className: "muted", style: "font-size:11px;" }),
+          el("div", { textContent: () => al.title || tracks[0]?.title || uiText("视频曲目"), style: "font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" }),
+          el("div", { textContent: () => uiText("{0} · 共 {1} 首", al.artist || tracks[0]?.artist || "", tracks.length), className: "muted", style: "font-size:11px;" }),
         ]),
       ]),
       ...tracks.map((t, idx) =>
@@ -38,7 +38,7 @@ import { renderQueue } from "./queue.js";
           el("button", {
             type: "button",
             className: "btn btn-primary btn-sm",
-            textContent: uiText("播放"),
+            textContent: () => uiText("播放"),
             onClick: () => {
               state.queue = tracks.slice();
               renderQueue();
@@ -49,7 +49,7 @@ import { renderQueue } from "./queue.js";
           el("button", {
             type: "button",
             className: "btn btn-ghost btn-sm",
-            textContent: uiText("+队列"),
+            textContent: () => uiText("+队列"),
             onClick: () => {
               state.queue.push(t);
               renderQueue();
@@ -86,7 +86,7 @@ import { renderQueue } from "./queue.js";
         renderPreview(data);
       }
     } catch (err) {
-      showToast(err.message || uiText("解析失败"));
+      showToast(uiText("解析失败"));
     } finally {
       setBusy(false);
     }

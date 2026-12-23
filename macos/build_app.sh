@@ -1,29 +1,48 @@
 #!/bin/bash
-# Build in a temporary directory so failed builds leave the previous app intact.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p dist
-stage="$(mktemp -d "$PWD/dist/.build.XXXXXXXX")"
-trap 'rm -rf "$stage"' EXIT
-app="$stage/Vinora.app"
+[[ $(uname -m) == arm64 ]] || { echo "Build on Apple silicon." >&2; exit 1; }
+version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' macos/Info.plist)
+minimum=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' macos/Info.plist)
+stage=$(mktemp -d "${TMPDIR:-/tmp}/vinora.XXXXXXXX")
+app="$stage/image/Vinora.app"
 resources="$app/Contents/Resources"
-mkdir -p "$app/Contents/MacOS" "$resources" "$stage/AppIcon.iconset"
-cp macos/Info.plist "$app/Contents/Info.plist"
-
+dmg="Vinora-$version-arm64.dmg"
+mkdir -p "$app/Contents/MacOS" "$resources" "$stage/AppIcon.iconset" dist
+trap 'rm -rf "$stage"' EXIT
+cp macos/Info.plist "$app/Contents/"
 swift macos/make_icon.swift "$stage/AppIcon.iconset"
 python3 -B macos/pack_icns.py "$stage/AppIcon.iconset" "$resources/AppIcon.icns"
-swiftc -O -framework Cocoa -framework WebKit macos/main.swift -o "$app/Contents/MacOS/Vinora"
+swiftc -target "arm64-apple-macosx$minimum" -O -framework Cocoa -framework WebKit macos/main.swift -o "$app/Contents/MacOS/Vinora"
 
-# Copy only runtime sources. Never include developer data or compiled Python caches.
+# Freeze only the service. Static assets stay in the signed application bundle.
 python3 -B scripts/package_source.py --resources "$resources"
+python3 -B -m PyInstaller --clean --noconfirm --onefile --target-arch arm64 \
+  --paths "$PWD" --name VinoraService --specpath "$stage" --workpath "$stage/work" \
+  --distpath "$app/Contents/MacOS" --collect-data certifi macos/service.py
+cp LICENSE.txt "$resources/"
+codesign --force --sign - "$app/Contents/MacOS/VinoraService"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
+ln -s /Applications "$stage/image/Applications"
+hdiutil create -volname Vinora -srcfolder "$stage/image" -format UDZO -fs HFS+ -uid 0 -gid 80 "$stage/$dmg"
 
-if [[ -e dist/Vinora.app ]]; then
-  mv dist/Vinora.app "$stage/previous.app"
-fi
-if ! mv "$app" dist/Vinora.app; then
-  if [[ -d "$stage/previous.app" ]]; then mv "$stage/previous.app" dist/Vinora.app; fi
-  exit 1
-fi
-echo "Built $PWD/dist/Vinora.app"
+# Prepare both files before replacing either. Keep a recoverable backup on failure.
+pending=$(mktemp -d dist/.vinora.XXXXXXXX)
+mv "$app" "$stage/$dmg" "$pending/"
+mkdir "$pending/previous"
+rollback() {
+  for name in Vinora.app "$dmg"; do
+    if [[ ! -e "$pending/$name" && -e "dist/$name" ]]; then mv "dist/$name" "$pending/"; fi
+    if [[ -e "$pending/previous/$name" ]]; then mv "$pending/previous/$name" dist/; fi
+  done
+  echo "Build interrupted. Recovery directory: $pending" >&2
+}
+trap rollback ERR
+for name in Vinora.app "$dmg"; do
+  if [[ -e "dist/$name" ]]; then mv "dist/$name" "$pending/previous/"; fi
+  mv "$pending/$name" dist/
+done
+trap - ERR
+rm -rf "$pending"
+printf 'Built dist/Vinora.app and dist/%s\n' "$dmg"

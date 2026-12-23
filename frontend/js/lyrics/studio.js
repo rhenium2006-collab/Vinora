@@ -24,12 +24,12 @@ $("btn-ly-search").addEventListener("click", async () => {
   const artist = $("ly-search-artist").value.trim();
   if (!title) return showToast(uiText("请输入歌曲名"));
   const candEl = $("ly-candidates");
-  candEl.replaceChildren(el("p", { className: "muted", textContent: uiText("正在全网搜词...") }));
+  candEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("正在全网搜词...") }));
   try {
     const res = await apiPost("/api/lyrics/search", { title, artist });
     const list = res.candidates || [];
     if (!list.length) {
-      candEl.replaceChildren(el("p", { className: "muted", textContent: uiText("未找到歌词，可使用右侧 AI 生成歌词") }));
+      candEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("未找到歌词，可使用右侧 AI 生成歌词") }));
       return;
     }
     candEl.replaceChildren(
@@ -43,15 +43,15 @@ $("btn-ly-search").addEventListener("click", async () => {
         }, [
           el("div", {}, [
             el("div", { className: "track-name", textContent: `${c.title} - ${c.artist}` }),
-            el("div", { className: "track-artist", textContent: `${uiText(c.source_label)}${c.tlyric ? uiText(" · 含双语翻译") : ""}` }),
+            el("div", { className: "track-artist", textContent: () => `${uiText(c.source_label)}${c.tlyric ? uiText(" · 含双语翻译") : ""}` }),
           ]),
-          el("span", { className: "btn btn-ghost btn-sm", textContent: uiText("使用") }),
+          el("span", { className: "btn btn-ghost btn-sm", textContent: () => uiText("使用") }),
         ])
       )
     );
     if (res.best && res.best.lrc) applyLyricsToPlayer(res.best.lrc, res.best.tlyric, uiText(res.best.source_label));
   } catch (err) {
-    candEl.replaceChildren(el("p", { className: "muted", textContent: uiText("搜词失败: {0}", err.message) }));
+    candEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("搜词失败: {0}", uiText("请检查连接或文件访问权限后重试。")) }));
   }
 });
 
@@ -72,7 +72,7 @@ $("btn-ly-generate").addEventListener("click", async () => {
     applyLyricsToPlayer(res.lrc || "", "", res.mode === "ai" ? uiText("AI 创作") : uiText("智能模板"));
     showToast(res.mode === "ai" ? uiText("AI 歌词生成完成！") : uiText("已生成带时间轴歌词模板"));
   } catch (err) {
-    showToast(uiText("生成失败: {0}", err.message));
+    showToast(uiText("生成失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
   }
 });
 
@@ -90,7 +90,7 @@ async function translateCurrentLyrics() {
       showToast(uiText("翻译返回为空"));
     }
   } catch (err) {
-    showToast(uiText("翻译失败: {0}", err.message));
+    showToast(uiText("翻译失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
   }
 }
 

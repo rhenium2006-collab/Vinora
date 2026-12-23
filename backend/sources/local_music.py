@@ -277,6 +277,7 @@ def update_metadata(
     if genre is not None:
         ov["genre"] = genre.strip()
 
+    config.require_volume(config.COVERS_DIR)
     config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     if cover_source_path and Path(cover_source_path).exists():
         ext = Path(cover_source_path).suffix.lower() or ".jpg"
@@ -368,15 +369,15 @@ def delete_files(file_paths: list) -> dict:
         if not p.exists() or not p.is_file() or p.suffix.lower() not in AUDIO_EXTS:
             continue
         try:
-            # Move to macOS Trash via Finder AppleScript, fallback to unlink
+            # Never substitute permanent deletion for a failed Trash operation.
             safe_p = str(p).replace('"', '\\"')
             res = subprocess.run(
                 ["osascript", "-e", f'tell application "Finder" to delete POSIX file "{safe_p}"'],
                 capture_output=True,
                 timeout=5,
             )
-            if res.returncode != 0 and p.exists():
-                p.unlink()
+            if res.returncode != 0 or p.exists():
+                continue
             overrides.pop(fp, None)
             deleted += 1
         except Exception:

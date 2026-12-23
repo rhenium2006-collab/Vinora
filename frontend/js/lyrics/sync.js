@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { focusLyric } from "./motion.js";
 import { lyricIndex } from "./timing.js";
 import { state, audio, $, reducedMotion } from "../core/state.js";
@@ -132,11 +132,11 @@ function refreshLyricOffsetUI() {
 
 function refreshTranslateToggleUI() {
   const on = Boolean(state.translationEnabled && state.rawTlyric);
-  const label = on ? uiText("歌词翻译：开") : uiText("歌词翻译：关");
+  const label = () => on ? uiText("歌词翻译：开") : uiText("歌词翻译：关");
   ["btn-np-translate-toggle", "btn-drawer-translate-toggle"].forEach((id) => {
     const btn = $(id);
     if (!btn) return;
-    btn.textContent = label;
+    bindLabel(btn, "textContent", label);
     btn.classList.toggle("active", on);
   });
 }
@@ -165,7 +165,7 @@ export function applyLyricsToPlayer(lrc, tlyric = "", sourceLabel = "") {
   $("np-lyric-actions").classList.toggle("hidden", Boolean(lrc || !state.currentTrack));
 
   if (!state.lyrics.length && lrc) {
-    meta.textContent = uiText("歌词来源：{0}", sourceLabel || uiText("纯文本"));
+    bindLabel(meta, "textContent", () => uiText("歌词来源：{0}", sourceLabel || uiText("纯文本")));
     if (npMeta) npMeta.textContent = meta.textContent;
     const mkPlain = (cls) =>
       lrc.split("\n").filter(Boolean).map((line) =>
@@ -176,14 +176,14 @@ export function applyLyricsToPlayer(lrc, tlyric = "", sourceLabel = "") {
     return;
   }
   if (!state.lyrics.length) {
-    meta.textContent = uiText("未找到歌词，可点击「词」或编辑本地曲目添加歌词");
-    if (npMeta) npMeta.textContent = uiText("暂无歌词");
+    bindLabel(meta, "textContent", () => uiText("未找到歌词，可点击「词」或编辑本地曲目添加歌词"));
+    if (npMeta) bindLabel(npMeta, "textContent", () => uiText("暂无歌词"));
     scroll.replaceChildren();
     if (npScroll) npScroll.replaceChildren();
     return;
   }
 
-  meta.textContent = uiText("歌词来源：{0}{1}", sourceLabel || uiText("已同步"), tlyric ? uiText(" · 双语") : "");
+  bindLabel(meta, "textContent", () => uiText("歌词来源：{0}{1}", sourceLabel || uiText("已同步"), tlyric ? uiText(" · 双语") : ""));
   if (npMeta) npMeta.textContent = meta.textContent;
 
   const mkSynced = (cls, transCls) =>
@@ -300,15 +300,15 @@ export async function fetchLyricsForTrack(track, onlineFetch = false) {
   $("np-find-lyrics").disabled = false;
   if (!track) return;
   if (!onlineFetch && track.source !== "local") {
-    const hint = uiText("尚未加载在线歌词");
-    $("now-lyrics-meta").textContent = hint;
-    if ($("np-lyrics-meta")) $("np-lyrics-meta").textContent = hint;
+    const hint = () => uiText("尚未加载在线歌词");
+    bindLabel($("now-lyrics-meta"), "textContent", hint);
+    if ($("np-lyrics-meta")) bindLabel($("np-lyrics-meta"), "textContent", hint);
     return;
   }
   $("np-find-lyrics").disabled = onlineFetch;
-  const msg = onlineFetch ? uiText("正在查找歌词…") : uiText("正在读取本地歌词...");
-  $("now-lyrics-meta").textContent = msg;
-  if ($("np-lyrics-meta")) $("np-lyrics-meta").textContent = msg;
+  const msg = () => onlineFetch ? uiText("正在查找歌词…") : uiText("正在读取本地歌词...");
+  bindLabel($("now-lyrics-meta"), "textContent", msg);
+  if ($("np-lyrics-meta")) bindLabel($("np-lyrics-meta"), "textContent", msg);
   try {
     const res = await apiPost("/api/lyrics/search", {
       title: track.title,
@@ -322,9 +322,9 @@ export async function fetchLyricsForTrack(track, onlineFetch = false) {
     const best = res.best || {};
     applyLyricsToPlayer(best.lrc || "", best.tlyric || "", uiText(best.source_label) || "");
     if (!best.lrc && !onlineFetch) {
-      const hint = uiText("本地没有这首歌的歌词");
-      $("now-lyrics-meta").textContent = hint;
-      if ($("np-lyrics-meta")) $("np-lyrics-meta").textContent = hint;
+      const hint = () => uiText("本地没有这首歌的歌词");
+      bindLabel($("now-lyrics-meta"), "textContent", hint);
+      if ($("np-lyrics-meta")) bindLabel($("np-lyrics-meta"), "textContent", hint);
     } else if (!best.lrc && onlineFetch) {
       showToast(uiText("未在线匹配到该曲目歌词"));
     }
@@ -388,7 +388,7 @@ $("btn-save-lrc-offset")?.addEventListener("click", async () => {
       showToast(uiText("已将调整后的歌词时间轴保存到本地 .lrc"));
     }
   } catch (err) {
-    showToast(uiText("保存失败: {0}", err.message));
+    showToast(uiText("保存失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
   }
 });
 

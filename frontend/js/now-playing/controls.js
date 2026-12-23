@@ -1,4 +1,4 @@
-import { artistLabel, uiText } from "../core/i18n.js";
+import { bindLabel, artistLabel, uiText } from "../core/i18n.js";
 import { startSpectrum, stopSpectrum } from "./visualizer.js";
 import { state, audio, $ } from "../core/state.js";
 import { SVG_HEART_EMPTY, SVG_HEART_FULL } from "../core/icons.js";
@@ -15,8 +15,8 @@ $("player-cover").addEventListener("error", () => {
 
 export function syncNowPlayingTrackUI(track) {
   if (!track) return;
-  $("np-title").textContent = track.title || uiText("未在播放");
-  $("np-artist").textContent = artistLabel(track) || "";
+  bindLabel($("np-title"), "textContent", () => track.title || uiText("未在播放"));
+  bindLabel($("np-artist"), "textContent", () => artistLabel(track) || "");
   const cover = $("np-cover");
   const coverBox = $("np-cover-box");
   const fb = $("np-cover-fallback");

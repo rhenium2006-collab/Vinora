@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ("backend/**/*.py", "frontend/index.html", "frontend/js/**/*.js",
            "frontend/styles/*.css", "frontend/assets/*.svg")
 SOURCE = RUNTIME + (
-    "README.md", "CONTRIBUTING.md", "LICENSE", "LICENSE.md", "LICENSE.txt",
+    "README.md", "CHANGELOG.md", "macos/requirements.txt", ".env.example", "CONTRIBUTING.md", "LICENSE", "LICENSE.md", "LICENSE.txt",
     ".gitignore", ".editorconfig", "Vinora.command", "frontend/package.json", "config.example.json",
     "docs/**/*.md", "macos/*.swift", "macos/*.sh", "macos/*.py", "macos/Info.plist",
     "scripts/*.py", "tests/*.py", "tests/*.js",
@@ -23,7 +23,7 @@ def collect(patterns):
             if any(part.startswith(".") or part in ("node_modules", "__pycache__")
                    for part in relative.parent.parts):
                 continue
-            if path.name.startswith(".") and path.name not in (".editorconfig", ".gitignore"):
+            if path.name.startswith(".") and path.name not in (".editorconfig", ".gitignore", ".env.example"):
                 continue
             if path.is_file() and path.resolve() == path:
                 paths.add(relative)
@@ -36,6 +36,8 @@ def main():
     args = parser.parse_args()
     if args.resources:
         for path in collect(RUNTIME):
+            if path.parts[0] != "frontend":
+                continue
             target = args.resources / path
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, target)

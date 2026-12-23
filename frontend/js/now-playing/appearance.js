@@ -295,7 +295,7 @@ function renderUserPresets(activeId = null) {
     ...userPresets.map((up) => {
       const del = el("span", {
         className: "user-preset-del",
-        title: uiText("删除预设"),
+        title: () => uiText("删除预设"),
         textContent: "×",
         onClick: (e) => {
           e.stopPropagation();

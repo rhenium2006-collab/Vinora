@@ -1,4 +1,4 @@
-import { artistLabel, uiText } from "../core/i18n.js";
+import { bindLabel, artistLabel, uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
 import { apiPost } from "../core/api.js";
@@ -90,7 +90,7 @@ $("btn-drawer-match-lrc")?.addEventListener("click", async () => {
       showToast(uiText("未匹配到歌词"));
     }
   } catch (err) {
-    showToast(uiText("匹配失败: {0}", err.message));
+    showToast(uiText("匹配失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
   }
 });
 
@@ -147,7 +147,7 @@ $("btn-drawer-save-local")?.addEventListener("click", async () => {
       showToast(uiText("本地曲目信息与歌词已保存"));
     }
   } catch (err) {
-    showToast(uiText("保存失败: {0}", err.message));
+    showToast(uiText("保存失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
   }
 });
 
@@ -167,11 +167,11 @@ function renderNpTrackSettings() {
 
 function renderTrackSettingsInto({ titleEl, subEl, editBtn, fetchMetaBtn, listEl, filterEl, mode = "lyrics" }) {
   const track = state.currentTrack;
-  if (titleEl) titleEl.textContent = track ? `${track.title || uiText("未知歌曲")}` : uiText("未播放歌曲");
+  if (titleEl) bindLabel(titleEl, "textContent", () => track ? `${track.title || uiText("未知歌曲")}` : uiText("未播放歌曲"));
   if (subEl) {
-    subEl.textContent = track
+    bindLabel(subEl, "textContent", () => track
       ? `${artistLabel(track) || uiText("未知歌手")} · ${uiText(track.source_label) || track.source || ""}`
-      : uiText("选择一首歌曲后可在此管理其歌词与信息");
+      : uiText("选择一首歌曲后可在此管理其歌词与信息"));
   }
   editBtn?.classList.toggle("hidden", !(track && track.source === "local"));
   fetchMetaBtn?.classList.toggle("hidden", !(track && track.source === "local"));
@@ -189,7 +189,7 @@ function renderTrackSettingsInto({ titleEl, subEl, editBtn, fetchMetaBtn, listEl
           el("div", {
             className: "muted",
             style: "padding:14px;font-size:12px;line-height:1.5;",
-            textContent: savedMeta.length ? uiText("没有匹配的已保存专辑/封面") : uiText("暂无已保存专辑或封面。可在在线歌曲右键或点击「保存专辑与封面」添加到这里。"),
+            textContent: () => savedMeta.length ? uiText("没有匹配的已保存专辑/封面") : uiText("暂无已保存专辑或封面。可在在线歌曲右键或点击「保存专辑与封面」添加到这里。"),
           })
         );
         return;
@@ -203,16 +203,16 @@ function renderTrackSettingsInto({ titleEl, subEl, editBtn, fetchMetaBtn, listEl
           item.cover ? el("img", { className: "saved-meta-thumb", src: item.cover, alt: item.album || item.title }) : null,
           el("div", { style: "min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;" }, [
             el("div", { style: "display:flex;align-items:center;gap:6px;min-width:0;" }, [
-              el("span", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `${item.album || item.title || uiText("未知专辑")}` }),
-              isApplied ? el("span", { className: "badge badge-qq", textContent: uiText("已应用 ✓") }) : null,
+              el("span", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: () => `${item.album || item.title || uiText("未知专辑")}` }),
+              isApplied ? el("span", { className: "badge badge-qq", textContent: () => uiText("已应用 ✓") }) : null,
             ]),
-            el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `${item.title || ""} · ${item.artist || ""} · ${uiText(item.source_label) || ""}` }),
+            el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: () => `${item.title || ""} · ${item.artist || ""} · ${uiText(item.source_label) || ""}` }),
           ]),
           el("div", { className: "btn-row", style: "flex-shrink:0;" }, [
             el("button", {
               type: "button",
               className: isApplied ? "btn btn-ghost btn-sm" : "btn btn-primary btn-sm",
-              textContent: isApplied ? uiText("重新应用") : uiText("应用"),
+              textContent: () => isApplied ? uiText("重新应用") : uiText("应用"),
               onClick: async () => {
                 if (!state.currentTrack) return showToast(uiText("请先播放一首歌曲"));
                 if (item.album) state.currentTrack.album = item.album;
@@ -257,7 +257,7 @@ function renderTrackSettingsInto({ titleEl, subEl, editBtn, fetchMetaBtn, listEl
             el("button", {
               type: "button",
               className: "btn btn-ghost btn-sm",
-              textContent: uiText("删除"),
+              textContent: () => uiText("删除"),
               onClick: () => {
                 setSavedMetaList(getSavedMetaList().filter((x) => x.id !== item.id));
                 draw(filterEl?.value || "");
@@ -280,7 +280,7 @@ function renderTrackSettingsInto({ titleEl, subEl, editBtn, fetchMetaBtn, listEl
         el("div", {
           className: "muted",
           style: "padding:14px;font-size:12px;line-height:1.5;",
-          textContent: saved.length ? uiText("没有匹配的已保存歌词") : uiText("暂无已保存歌词。可在任意在线歌曲右键或实时歌词栏点击「保存歌词」添加到这里。"),
+          textContent: () => saved.length ? uiText("没有匹配的已保存歌词") : uiText("暂无已保存歌词。可在任意在线歌曲右键或实时歌词栏点击「保存歌词」添加到这里。"),
         })
       );
       return;
@@ -299,16 +299,16 @@ function renderTrackSettingsInto({ titleEl, subEl, editBtn, fetchMetaBtn, listEl
       return el("div", { className: `lrc-export-local-item ${isApplied ? "active" : ""}` }, [
         el("div", { style: "min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;" }, [
           el("div", { style: "display:flex;align-items:center;gap:6px;min-width:0;" }, [
-            el("span", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `${item.title || uiText("未知歌曲")}${item.artist ? ` - ${item.artist}` : ""}` }),
-            isApplied ? el("span", { className: "badge badge-qq", textContent: uiText("已应用 ✓") }) : null,
+            el("span", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: () => `${item.title || uiText("未知歌曲")}${item.artist ? ` - ${item.artist}` : ""}` }),
+            isApplied ? el("span", { className: "badge badge-qq", textContent: () => uiText("已应用 ✓") }) : null,
           ]),
-          el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `${uiText(item.source_label) || item.source || uiText("在线歌词")}` }),
+          el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: () => `${uiText(item.source_label) || item.source || uiText("在线歌词")}` }),
         ]),
         el("div", { className: "btn-row", style: "flex-shrink:0;" }, [
           el("button", {
             type: "button",
             className: isApplied ? "btn btn-ghost btn-sm" : "btn btn-primary btn-sm",
-            textContent: isApplied ? uiText("重新应用") : uiText("应用"),
+            textContent: () => isApplied ? uiText("重新应用") : uiText("应用"),
             onClick: async () => {
               if (!state.currentTrack) return showToast(uiText("请先播放一首歌曲"));
               try {
@@ -343,7 +343,7 @@ function renderTrackSettingsInto({ titleEl, subEl, editBtn, fetchMetaBtn, listEl
           el("button", {
             type: "button",
             className: "btn btn-ghost btn-sm",
-            textContent: uiText("删除"),
+            textContent: () => uiText("删除"),
             onClick: () => {
               const next = getSavedLyricsList().filter((x) => x.id !== item.id);
               setSavedLyricsList(next);

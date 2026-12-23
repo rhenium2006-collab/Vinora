@@ -2,7 +2,7 @@ import hashlib
 import shutil
 import subprocess
 from pathlib import Path
-from backend.config import CACHE_DIR
+from backend.config import CACHE_DIR, require_volume
 
 DECODE_CACHE_DIR = CACHE_DIR / "decode_cache"
 NATIVE_WEBKIT_EXTS = {".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg"}
@@ -94,6 +94,7 @@ def probe_audio(file_path: str) -> dict:
 def transcode_to_wav_cached(file_path: str) -> str:
     """Decode non-browser-native audio formats to WAV using macOS CoreAudio (afconvert) or ffmpeg."""
     p = Path(file_path)
+    require_volume(DECODE_CACHE_DIR)
     DECODE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     h = hashlib.md5(f"{file_path}:{p.stat().st_mtime}".encode("utf-8")).hexdigest()[:16]
     out_wav = DECODE_CACHE_DIR / f"{h}.wav"

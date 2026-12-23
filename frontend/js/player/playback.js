@@ -1,4 +1,4 @@
-import { artistLabel, uiText } from "../core/i18n.js";
+import { bindLabel, artistLabel, uiText } from "../core/i18n.js";
 import { state, audio, $, reducedMotion } from "../core/state.js";
 import { SVG_HEART_EMPTY, SVG_HEART_FULL, svgNode, SOURCE_ICONS } from "../core/icons.js";
 import { showToast, formatTime } from "../core/ui.js";
@@ -91,7 +91,7 @@ export async function playAtIndex(idx) {
   badge.className = `badge badge-${track.source}`;
   badge.replaceChildren(
     SOURCE_ICONS[track.source] ? svgNode(SOURCE_ICONS[track.source]) : null,
-    document.createTextNode(uiText(track.source_label) || track.source)
+    sourceText(track)
   );
   badge.classList.remove("hidden");
 
@@ -165,7 +165,7 @@ export async function playAtIndex(idx) {
     audio.addEventListener("playing", () => {
       clearWatchdog();
       if (state.currentTrack?.id === expectedId && track.source !== "local") {
-        $("btn-decoder-pill").textContent = uiText("在线流媒体");
+        bindLabel($("btn-decoder-pill"), "textContent", () => uiText("在线流媒体"));
       }
     }, { once: true });
     audio.addEventListener("error", clearWatchdog, { once: true });
@@ -193,7 +193,7 @@ export async function playAtIndex(idx) {
     window._pendingMetaHandler = onMeta;
     audio.addEventListener("loadedmetadata", onMeta, { once: true });
   }
-  $("btn-decoder-pill").textContent = uiText("正在缓冲音源...");
+  bindLabel($("btn-decoder-pill"), "textContent", () => uiText("正在缓冲音源..."));
   syncWatchVideoBtn(track);
 
   try {
@@ -218,7 +218,7 @@ export async function playAtIndex(idx) {
       $("btn-decoder-pill").textContent = d.sample_rate ? `${format} · ${(d.sample_rate / 1000).toFixed(1)} kHz` : format;
     }).catch(() => {});
   } else {
-    $("btn-decoder-pill").textContent = uiText("在线流媒体");
+    bindLabel($("btn-decoder-pill"), "textContent", () => uiText("在线流媒体"));
   }
 
   renderQueue();
@@ -230,7 +230,7 @@ export function updatePlayerSubLinks(track) {
   const albumBtn = $("player-album");
   const sep = $("player-sub-sep");
   if (!track) return;
-  artistBtn.textContent = artistLabel(track) || uiText("未知歌手");
+  bindLabel(artistBtn, "textContent", () => artistLabel(track) || uiText("未知歌手"));
   if (track.album && track.album !== "Unknown Album") {
     albumBtn.textContent = track.album;
     albumBtn.classList.remove("hidden");
@@ -313,7 +313,7 @@ export function restoreLastPlaybackSession() {
     badge.className = `badge badge-${track.source}`;
     badge.replaceChildren(
       SOURCE_ICONS[track.source] ? svgNode(SOURCE_ICONS[track.source]) : null,
-      document.createTextNode(uiText(track.source_label) || track.source)
+      sourceText(track)
     );
     badge.classList.remove("hidden");
 
@@ -412,4 +412,10 @@ export function playNextTrack(event) {
     return;
   }
   playAtIndex((state.currentIndex + 1) % state.queue.length);
+}
+
+function sourceText(track) {
+  const node = document.createTextNode("");
+  bindLabel(node, "data", () => uiText(track.source_label) || track.source);
+  return node;
 }

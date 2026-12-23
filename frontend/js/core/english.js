@@ -1,5 +1,10 @@
 // Source strings are the Simplified Chinese fallback. Keep placeholders numbered.
 export default {
+  "部分文件未移至废纸篓。请检查访达权限。": "Some files stayed in place. Check Finder permissions.",
+  "请允许本地存储以保存语言设置。": "Enable local storage to save your language.",
+  "请检查连接或文件访问权限后重试。": "Check your connection or file permissions and try again.",
+  "请连接外接磁盘后重新扫描。": "Connect the external drive and rescan.",
+  "无法读取设置，请检查数据目录和磁盘连接后重试。": "Check the data folder and drive connection, then reopen Vinora.",
   "主导航": "Main navigation",
   "资料库": "Library",
   "本地音乐": "Local Music",

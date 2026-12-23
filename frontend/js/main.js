@@ -1,7 +1,8 @@
+import { uiText } from "./core/i18n.js";
+import { showToast } from "./core/ui.js";
 import "./settings/language.js";
 import { state, $ } from "./core/state.js";
 import "./core/icons.js";
-import "./core/ui.js";
 import { apiGet } from "./core/api.js";
 import "./core/native.js";
 import "./player/equalizer.js";
@@ -41,7 +42,7 @@ async function init() {
     renderSidebarPlaylists();
     updateAlbumCountBadge();
   } catch (e) {
-    console.error("Init config error:", e);
+    showToast(uiText("无法读取设置，请检查数据目录和磁盘连接后重试。"));
   }
   restoreLastPlaybackSession();
   syncNpRangePct($("seek-bar"));

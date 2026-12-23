@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
 import { apiGet, apiPost } from "../core/api.js";
@@ -80,7 +80,7 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
   dlg.showModal();
 
   const statusEl = $("online-meta-status");
-  if (statusEl) statusEl.textContent = uiText("请选择匹配的歌曲版本：");
+  if (statusEl) bindLabel(statusEl, "textContent", () => uiText("请选择匹配的歌曲版本："));
 
   const applyCandidate = async (cand, mode = "cover", triggerBtn = null) => {
     const withCover = mode === "cover" || mode === "both";
@@ -88,9 +88,9 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
     const origLabel = triggerBtn ? triggerBtn.textContent : "";
     if (triggerBtn) {
       triggerBtn.disabled = true;
-      triggerBtn.textContent = uiText("处理中...");
+      bindLabel(triggerBtn, "textContent", () => uiText("处理中..."));
     }
-    if (statusEl) statusEl.textContent = withLyrics ? uiText("正在拉取「{0}」的歌词...", cand.title) : uiText("正在应用「{0}」的专辑与封面...", cand.title);
+    if (statusEl) bindLabel(statusEl, "textContent", () => withLyrics ? uiText("正在拉取「{0}」的歌词...", cand.title) : uiText("正在应用「{0}」的专辑与封面...", cand.title));
 
     let fetchedLrc = "";
     let fetchedTlyric = "";
@@ -110,7 +110,7 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
           triggerBtn.disabled = false;
           triggerBtn.textContent = origLabel;
         }
-        if (statusEl) statusEl.textContent = uiText("「{0}」暂无可用歌词，请换一条结果尝试", cand.title);
+        if (statusEl) bindLabel(statusEl, "textContent", () => uiText("「{0}」暂无可用歌词，请换一条结果尝试", cand.title));
         if (!withCover) return;
       }
     }
@@ -190,20 +190,20 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
         triggerBtn.disabled = false;
         triggerBtn.textContent = origLabel;
       }
-      if (statusEl) statusEl.textContent = uiText("应用失败: {0}", err.message);
-      showToast(uiText("应用失败: {0}", err.message));
+      if (statusEl) bindLabel(statusEl, "textContent", () => uiText("应用失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
+      showToast(uiText("应用失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
     }
   };
 
   const runSearch = async () => {
     const q = inp.value.trim();
     if (!q) return;
-    listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: uiText("正在多平台搜索匹配歌曲...") }));
+    listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: () => uiText("正在多平台搜索匹配歌曲...") }));
     try {
       const res = await apiGet(`/api/search?q=${encodeURIComponent(q)}&sources=qq,netease,apple&limit=15`);
       const items = res?.tracks?.length ? res.tracks : res?.similar || [];
       if (!items.length) {
-        listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: uiText("未找到匹配歌曲，请修改关键词重试") }));
+        listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: () => uiText("未找到匹配歌曲，请修改关键词重试") }));
         return;
       }
       listEl.replaceChildren(
@@ -211,26 +211,26 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
           el("div", { className: "lrc-export-local-item" }, [
             cand.cover ? el("img", { className: "saved-meta-thumb", src: cand.cover, alt: cand.title || "" }) : null,
             el("div", { style: "min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;" }, [
-              el("div", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `${cand.title || uiText("未知歌曲")} - ${cand.artist || uiText("未知歌手")}` }),
-              el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: uiText("专辑：{0} · {1}", cand.album || "-", uiText(cand.source_label) || cand.source || "") }),
+              el("div", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: () => `${cand.title || uiText("未知歌曲")} - ${cand.artist || uiText("未知歌手")}` }),
+              el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: () => uiText("专辑：{0} · {1}", cand.album || "-", uiText(cand.source_label) || cand.source || "") }),
             ]),
             el("div", { className: "btn-row", style: "flex-shrink:0;" }, [
               el("button", {
                 type: "button",
                 className: "btn btn-ghost btn-sm",
-                textContent: uiText("用封面"),
+                textContent: () => uiText("用封面"),
                 onClick: (ev) => applyCandidate(cand, "cover", ev.currentTarget),
               }),
               el("button", {
                 type: "button",
                 className: "btn btn-ghost btn-sm",
-                textContent: uiText("用歌词"),
+                textContent: () => uiText("用歌词"),
                 onClick: (ev) => applyCandidate(cand, "lyrics", ev.currentTarget),
               }),
               el("button", {
                 type: "button",
                 className: "btn btn-primary btn-sm",
-                textContent: uiText("封面+歌词"),
+                textContent: () => uiText("封面+歌词"),
                 onClick: (ev) => applyCandidate(cand, "both", ev.currentTarget),
               }),
             ]),
@@ -238,7 +238,7 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
         )
       );
     } catch (err) {
-      listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: uiText("搜索失败: {0}", err.message) }));
+      listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: () => uiText("搜索失败: {0}", uiText("请检查连接或文件访问权限后重试。")) }));
     }
   };
 

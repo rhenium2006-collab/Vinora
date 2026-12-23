@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { showToast } from "../core/ui.js";
 import { apiGet, apiPost } from "../core/api.js";
@@ -19,16 +19,16 @@ function updateLoginStatusUI(cfg) {
   const biHas = Boolean(cfg?.cookies?.bilibili && cfg.cookies.bilibili.trim());
   const spHas = Boolean(cfg?.spotify?.client_id && cfg?.spotify?.client_secret);
   if ($("status-qq-login")) {
-    $("status-qq-login").textContent = qqHas ? uiText("已登录 ✓") : uiText("未登录");
+    bindLabel($("status-qq-login"), "textContent", () => qqHas ? uiText("已登录 ✓") : uiText("未登录"));
   }
   if ($("status-netease-login")) {
-    $("status-netease-login").textContent = neHas ? uiText("已登录 ✓") : uiText("未登录");
+    bindLabel($("status-netease-login"), "textContent", () => neHas ? uiText("已登录 ✓") : uiText("未登录"));
   }
   if ($("status-bilibili-login")) {
-    $("status-bilibili-login").textContent = biHas ? uiText("已登录 ✓") : uiText("未登录");
+    bindLabel($("status-bilibili-login"), "textContent", () => biHas ? uiText("已登录 ✓") : uiText("未登录"));
   }
   if ($("status-spotify-login")) {
-    $("status-spotify-login").textContent = spHas ? uiText("已配置 ✓") : uiText("未配置");
+    bindLabel($("status-spotify-login"), "textContent", () => spHas ? uiText("已配置 ✓") : uiText("未配置"));
   }
 }
 

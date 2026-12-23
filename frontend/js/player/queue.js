@@ -1,4 +1,4 @@
-import { artistLabel, uiText } from "../core/i18n.js";
+import { bindLabel, artistLabel, uiText } from "../core/i18n.js";
 import { state, audio, $ } from "../core/state.js";
 import { SVG_PLAY, SVG_NOTE, SVG_HEART_EMPTY, SVG_HEART_FULL, svgNode } from "../core/icons.js";
 import { el, showToast } from "../core/ui.js";
@@ -42,7 +42,7 @@ function removeFromQueue(idx) {
 export function renderQueue() {
   const qEl = $("queue-list");
   const npQEl = $("np-queue-list");
-  if ($("np-queue-count")) $("np-queue-count").textContent = uiText("{0} 首", state.queue.length);
+  if ($("np-queue-count")) bindLabel($("np-queue-count"), "textContent", () => uiText("{0} 首", state.queue.length));
 
   const buildItems = () =>
     state.queue.map((t, i) =>
@@ -52,14 +52,14 @@ export function renderQueue() {
       }, [
         el("div", { style: "min-width:0;flex:1;" }, [
           el("div", { className: "track-name", textContent: t.title }),
-          el("div", { className: "track-artist", textContent: `${artistLabel(t)} · ${uiText(t.source_label) || t.source}` }),
+          el("div", { className: "track-artist", textContent: () => `${artistLabel(t)} · ${uiText(t.source_label) || t.source}` }),
         ]),
         i === state.currentIndex ? svgNode(SVG_PLAY) : null,
         el("button", {
           type: "button",
           className: "icon-btn queue-remove-btn",
-          title: uiText("从播放队列移除"),
-          "aria-label": uiText("从播放队列移除"),
+          title: () => uiText("从播放队列移除"),
+          "aria-label": () => uiText("从播放队列移除"),
           textContent: "×",
           onClick: (e) => {
             e.stopPropagation();
@@ -70,8 +70,8 @@ export function renderQueue() {
     );
 
   if (!state.queue.length) {
-    qEl.replaceChildren(el("p", { className: "muted", textContent: uiText("播放队列为空") }));
-    if (npQEl) npQEl.replaceChildren(el("p", { className: "muted", textContent: uiText("播放队列为空") }));
+    qEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("播放队列为空") }));
+    if (npQEl) npQEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("播放队列为空") }));
     return;
   }
   qEl.replaceChildren(...buildItems());
@@ -128,7 +128,7 @@ document.querySelectorAll("#favorites-tabs .tab").forEach((tab) => {
 function renderAlbumCardsInto(container) {
   const albums = state.library.favorite_albums || [];
   if (!albums.length) {
-    container.replaceChildren(el("p", { className: "muted", textContent: uiText("暂无收藏的专辑，点击任意专辑进入详情页即可收藏") }));
+    container.replaceChildren(el("p", { className: "muted", textContent: () => uiText("暂无收藏的专辑，点击任意专辑进入详情页即可收藏") }));
     return;
   }
   container.replaceChildren(
@@ -149,7 +149,7 @@ function renderAlbumCardsInto(container) {
       }, [
         el("div", { className: "card-cover-wrap" }, [coverNode]),
         el("div", { className: "card-title", textContent: al.title }),
-        el("div", { className: "card-sub", textContent: `${al.artist || uiText("未知歌手")} · ${uiText(al.source_label) || al.source}` }),
+        el("div", { className: "card-sub", textContent: () => `${al.artist || uiText("未知歌手")} · ${uiText(al.source_label) || al.source}` }),
       ]);
     })
   );

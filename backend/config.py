@@ -1,6 +1,7 @@
 import json
 import os
 import threading
+import tempfile
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -49,8 +50,28 @@ DEFAULT_LIBRARY = {
 }
 
 
+def require_volume(path):
+    path = Path(path).expanduser().resolve()
+    if len(path.parts) >= 3 and path.parts[1] == "Volumes":
+        if not os.path.ismount(Path(*path.parts[:3])):
+            raise OSError("Connect the external drive and retry.")
+
+
+def _write_private(path, data):
+    require_volume(path)
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", delete=False) as tmp:
+        try:
+            json.dump(data, tmp, ensure_ascii=False, indent=2)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            os.replace(tmp.name, path)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+
+
 def ensure_data_dir():
     for directory in (DATA_DIR, CACHE_DIR):
+        require_volume(directory)
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
 
 
@@ -61,6 +82,8 @@ def load_config() -> dict:
             save_config_unlocked(DEFAULT_CONFIG)
             return json.loads(json.dumps(DEFAULT_CONFIG))
         try:
+            if CONFIG_PATH.stat().st_mode & 0o077:
+                CONFIG_PATH.chmod(0o600)
             with open(CONFIG_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f)
             merged = json.loads(json.dumps(DEFAULT_CONFIG))
@@ -70,14 +93,13 @@ def load_config() -> dict:
                 else:
                     merged[k] = v
             return merged
-        except Exception:
-            return json.loads(json.dumps(DEFAULT_CONFIG))
+        except (ValueError, AttributeError) as exc:
+            raise OSError("Configuration unreadable") from exc
 
 
 def save_config_unlocked(cfg: dict):
     ensure_data_dir()
-    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    _write_private(CONFIG_PATH, cfg)
 
 
 def save_config(cfg: dict) -> dict:
@@ -90,21 +112,19 @@ def load_library() -> dict:
     ensure_data_dir()
     with _lock:
         if not LIBRARY_PATH.exists():
-            with open(LIBRARY_PATH, "w", encoding="utf-8") as f:
-                json.dump(DEFAULT_LIBRARY, f, ensure_ascii=False, indent=2)
+            _write_private(LIBRARY_PATH, DEFAULT_LIBRARY)
             return json.loads(json.dumps(DEFAULT_LIBRARY))
         try:
             with open(LIBRARY_PATH, "r", encoding="utf-8") as f:
                 return json.load(f)
-        except Exception:
-            return json.loads(json.dumps(DEFAULT_LIBRARY))
+        except ValueError as exc:
+            raise OSError("Library unreadable") from exc
 
 
 def save_library(lib: dict) -> dict:
     ensure_data_dir()
     with _lock:
-        with open(LIBRARY_PATH, "w", encoding="utf-8") as f:
-            json.dump(lib, f, ensure_ascii=False, indent=2)
+        _write_private(LIBRARY_PATH, lib)
     return lib
 
 
@@ -116,13 +136,12 @@ def load_overrides() -> dict:
         try:
             with open(OVERRIDES_PATH, "r", encoding="utf-8") as f:
                 return json.load(f)
-        except Exception:
-            return {}
+        except ValueError as exc:
+            raise OSError("Metadata unreadable") from exc
 
 
 def save_overrides(overrides: dict) -> dict:
     ensure_data_dir()
     with _lock:
-        with open(OVERRIDES_PATH, "w", encoding="utf-8") as f:
-            json.dump(overrides, f, ensure_ascii=False, indent=2)
+        _write_private(OVERRIDES_PATH, overrides)
     return overrides

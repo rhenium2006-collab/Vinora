@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
 import { apiGet, apiPost } from "../core/api.js";
@@ -33,15 +33,14 @@ export async function openTrackInfoEditor(track) {
     fb.classList.remove("hidden");
   }
 
-  $("edit-decoder-info").textContent = uiText("正在探测音频解码信息...");
+  bindLabel($("edit-decoder-info"), "textContent", () => uiText("正在探测音频解码信息..."));
   $("track-info-dialog").showModal();
 
   // Probe audio decoder + fetch existing lyrics
   if (track.file_path) {
     apiGet(`/api/decoder/probe?path=${encodeURIComponent(track.file_path)}`).then((d) => {
-      $("edit-decoder-info").textContent =
-        uiText("编码：{0} · 采样率：{1} kHz · ", d.codec || d.format, (d.sample_rate / 1000).toFixed(1)) +
-        uiText("位深：{0}-bit · 码率：{1} kbps · 大小：{2} MB", d.bit_depth, d.bitrate_kbps, d.size_mb);
+      bindLabel($("edit-decoder-info"), "textContent", () => uiText("编码：{0} · 采样率：{1} kHz · ", d.codec || d.format, (d.sample_rate / 1000).toFixed(1)) +
+        uiText("位深：{0}-bit · 码率：{1} kbps · 大小：{2} MB", d.bit_depth, d.bitrate_kbps, d.size_mb));
     }).catch(() => {});
 
     apiPost("/api/lyrics/search", {
@@ -89,7 +88,7 @@ window.onNativeLrcPicked = async (lrcPath) => {
     $("edit-lrc").value = res.lrc || "";
     showToast(uiText("已导入 .lrc 歌词文件"));
   } catch (err) {
-    showToast(uiText("导入歌词失败: {0}", err.message));
+    showToast(uiText("导入歌词失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
   }
 };
 
@@ -134,7 +133,7 @@ function renderSavedLyricsPicker() {
         el("div", {
           className: "muted",
           style: "padding:12px;font-size:12px;",
-          textContent: saved.length ? uiText("没有匹配的已保存歌词") : uiText("暂无已保存歌词，可在在线歌曲右键或歌词栏点击「保存歌词」"),
+          textContent: () => saved.length ? uiText("没有匹配的已保存歌词") : uiText("暂无已保存歌词，可在在线歌曲右键或歌词栏点击「保存歌词」"),
         })
       );
       return;
@@ -143,14 +142,14 @@ function renderSavedLyricsPicker() {
     const nodes = filtered.map((item) =>
       el("div", { className: "lrc-export-local-item" }, [
         el("div", { style: "min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;" }, [
-          el("div", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `${item.title || uiText("未知歌曲")}${item.artist ? ` - ${item.artist}` : ""}` }),
-          el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `${uiText(item.source_label) || item.source || uiText("在线歌词")}` }),
+          el("div", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: () => `${item.title || uiText("未知歌曲")}${item.artist ? ` - ${item.artist}` : ""}` }),
+          el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: () => `${uiText(item.source_label) || item.source || uiText("在线歌词")}` }),
         ]),
         el("div", { className: "btn-row", style: "flex-shrink:0;" }, [
           el("button", {
             type: "button",
             className: "btn btn-primary btn-sm",
-            textContent: uiText("导入"),
+            textContent: () => uiText("导入"),
             onClick: () => {
               $("edit-lrc").value = item.lrc || "";
               picker.classList.add("hidden");
@@ -160,7 +159,7 @@ function renderSavedLyricsPicker() {
           el("button", {
             type: "button",
             className: "btn btn-ghost btn-sm",
-            textContent: uiText("删除"),
+            textContent: () => uiText("删除"),
             onClick: () => {
               const next = getSavedLyricsList().filter((x) => x.id !== item.id);
               setSavedLyricsList(next);
@@ -211,7 +210,7 @@ $("btn-auto-search-lrc").addEventListener("click", async () => {
             el("button", {
               type: "button",
               className: `chip ${idx === 0 ? "active" : ""}`,
-              textContent: uiText(c.source_label) || c.source || uiText("歌词源"),
+              textContent: () => uiText(c.source_label) || c.source || uiText("歌词源"),
               onClick: (ev) => {
                 candRow.querySelectorAll(".chip").forEach((b) => b.classList.remove("active"));
                 ev.currentTarget?.classList?.add("active");
@@ -236,7 +235,7 @@ $("btn-auto-search-lrc").addEventListener("click", async () => {
       showToast(uiText("未匹配到歌词"));
     }
   } catch (err) {
-    showToast(uiText("匹配失败: {0}", err.message));
+    showToast(uiText("匹配失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
   }
 });
 

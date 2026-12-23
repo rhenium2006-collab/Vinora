@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { $ } from "../core/state.js";
 import { showToast } from "../core/ui.js";
 
@@ -123,7 +123,7 @@ import { showToast } from "../core/ui.js";
     if ($("cfg-theme-custom-color")) $("cfg-theme-custom-color").value = accentHex;
     if ($("cfg-bg-custom-color") && bgHex && bgHex.startsWith("#")) $("cfg-bg-custom-color").value = bgHex;
     if ($("cfg-bg-image-status")) {
-      $("cfg-bg-image-status").textContent = hasImg ? (themeCfg.bgImageLabel || uiText("已应用自定义背景照片")) : uiText("未设置背景照片");
+      bindLabel($("cfg-bg-image-status"), "textContent", () => hasImg ? (themeCfg.bgImageLabel || uiText("已应用自定义背景照片")) : uiText("未设置背景照片"));
     }
     if ($("cfg-bg-blur-range")) $("cfg-bg-blur-range").value = String(themeCfg.bgBlur ?? 20);
     if ($("cfg-bg-blur-val")) $("cfg-bg-blur-val").textContent = `${themeCfg.bgBlur ?? 20}px`;

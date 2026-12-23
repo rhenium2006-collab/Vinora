@@ -1,4 +1,4 @@
-import { uiText } from "../core/i18n.js";
+import { bindLabel, uiText } from "../core/i18n.js";
 import { state, audio, $ } from "../core/state.js";
 import { SVG_CLOSE, SVG_FOLDER, svgNode } from "../core/icons.js";
 import { el, showToast } from "../core/ui.js";
@@ -21,7 +21,7 @@ export function playLocalVideo(v) {
     setPlayBtnState(false);
   }
   _currentVideoFile = v.file_path || "";
-  $("vid-player-title").textContent = v.title || uiText("视频播放");
+  bindLabel($("vid-player-title"), "textContent", () => v.title || uiText("视频播放"));
   const vid = $("video-el");
   vid.src = v.play_url;
   $("video-player-overlay").classList.remove("hidden");
@@ -52,7 +52,7 @@ export async function revealLocalFile(filePath) {
   try {
     await apiPost("/api/local/reveal", { file_path: filePath });
   } catch (err) {
-    showToast(uiText("打开目录失败: {0}", err.message));
+    showToast(uiText("打开目录失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
   }
 }
 
@@ -64,10 +64,11 @@ let scanGeneration = 0;
 export async function loadLocalTracks() {
   const generation = ++scanGeneration;
   const foldersBar = $("local-folders-bar");
-  if (!state.localTracks.length) $("library-stats").textContent = uiText("正在读取音乐库…");
+  if (!state.localTracks.length) bindLabel($("library-stats"), "textContent", () => uiText("正在读取音乐库…"));
   try {
     const data = await apiGet("/api/local/scan");
     if (generation !== scanGeneration) return;
+    if (data.drive_missing) showToast(uiText("请连接外接磁盘后重新扫描。"));
     state.localTracks = data.tracks || [];
     state.localRoots = data.folders || [];
     if (state.currentTrack?.source === "local") {
@@ -113,7 +114,7 @@ export async function loadLocalTracks() {
     }
     renderLocalView();
   } catch (err) {
-    if (generation === scanGeneration) $("library-stats").textContent = uiText("读取失败，请重新扫描");
+    if (generation === scanGeneration) bindLabel($("library-stats"), "textContent", () => uiText("读取失败，请重新扫描"));
   }
 }
 
@@ -135,10 +136,10 @@ document.querySelectorAll("#local-view-tabs .tab").forEach((tab) => {
 function updateLibraryStats(tracks) {
   const count = tracks.length;
   const minutes = Math.round(tracks.reduce((total, t) => total + (Number(t.duration) || 0), 0) / 60);
-  const duration = minutes >= 60 ? uiText("{0} 小时 {1} 分钟", Math.floor(minutes / 60), minutes % 60) : uiText("{0} 分钟", minutes);
+  const duration = () => minutes >= 60 ? uiText("{0} 小时 {1} 分钟", Math.floor(minutes / 60), minutes % 60) : uiText("{0} 分钟", minutes);
   const filtered = count !== state.localTracks.length;
-  $("library-stats").textContent = (filtered ? uiText("已筛选 {0} / {1} 首", count, state.localTracks.length) : uiText("{0} 首歌曲", count)) +
-    (minutes ? `  ·  ${duration}` : "");
+  bindLabel($("library-stats"), "textContent", () => (filtered ? uiText("已筛选 {0} / {1} 首", count, state.localTracks.length) : uiText("{0} 首歌曲", count)) +
+    (minutes ? `  ·  ${duration()}` : ""));
   $("btn-play-all-local").disabled = $("btn-shuffle-local").disabled = !count;
   state.localPlaybackList = tracks;
 }
@@ -166,7 +167,7 @@ export function renderLocalView() {
   $("local-tracks").replaceChildren();
   const browser = $("local-folder-browser");
   if (!state.localRoots.length) {
-    browser.replaceChildren(el("p", { className: "muted", textContent: uiText("暂未添加本地音乐文件夹，请点击右上角「添加文件夹」") }));
+    browser.replaceChildren(el("p", { className: "muted", textContent: () => uiText("暂未添加本地音乐文件夹，请点击右上角「添加文件夹」") }));
     return;
   }
 
@@ -186,12 +187,12 @@ export function renderLocalView() {
   }
 
   const toolbar = el("div", { className: "folder-breadcrumb", style: "justify-content:space-between;" }, [
-    el("span", { className: "muted", textContent: uiText("文件夹目录") }),
+    el("span", { className: "muted", textContent: () => uiText("文件夹目录") }),
     el("div", { className: "btn-row" }, [
       el("button", {
         type: "button",
         className: "btn btn-ghost btn-sm",
-        textContent: uiText("全部展开"),
+        textContent: () => uiText("全部展开"),
         onClick: () => {
           allFolderPaths.forEach((p) => state.expandedFolders.add(p));
           renderLocalView();
@@ -200,7 +201,7 @@ export function renderLocalView() {
       el("button", {
         type: "button",
         className: "btn btn-ghost btn-sm",
-        textContent: uiText("全部收起"),
+        textContent: () => uiText("全部收起"),
         onClick: () => {
           state.expandedFolders.clear();
           renderLocalView();
@@ -242,7 +243,7 @@ export function renderLocalView() {
         el("span", { className: `folder-chevron ${isOpen ? "open" : ""}`, textContent: "▸" }),
         el("div", { className: "folder-row-icon" }, [svgNode(SVG_FOLDER)]),
         el("div", { className: "folder-row-name", textContent: folderName }),
-        el("div", { className: "folder-row-sub", textContent: uiText("{0} 首{1}", totalCount, subfolders.size ? uiText(" · {0} 个目录", subfolders.size) : "") }),
+        el("div", { className: "folder-row-sub", textContent: () => uiText("{0} 首{1}", totalCount, subfolders.size ? uiText(" · {0} 个目录", subfolders.size) : "") }),
       ]),
       el("div", { className: "btn-row" }, [
         totalCount > 0
@@ -250,7 +251,7 @@ export function renderLocalView() {
               type: "button",
               className: "btn btn-ghost btn-sm",
               style: "padding:3px 9px;font-size:11px;",
-              textContent: uiText("播放"),
+              textContent: () => uiText("播放"),
               onClick: (e) => {
                 e.stopPropagation();
                 const allInFolder = state.localTracks.filter((t) => (t.file_path || "").startsWith(prefix));
@@ -262,7 +263,7 @@ export function renderLocalView() {
           ? el("button", {
               type: "button",
               className: "icon-btn",
-              title: uiText("从扫描列表移除此文件夹（不会删除磁盘文件）"),
+              title: () => uiText("从扫描列表移除此文件夹（不会删除磁盘文件）"),
               onClick: async (e) => {
                 e.stopPropagation();
                 const cfg = state.config || (await apiGet("/api/config"));
