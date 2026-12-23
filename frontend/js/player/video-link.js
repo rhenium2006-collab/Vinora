@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { el, showToast, formatTime } from "../core/ui.js";
 import { parseVideoLink } from "../search.js";
@@ -25,8 +26,8 @@ import { renderQueue } from "./queue.js";
       el("div", { style: "display:flex;align-items:center;gap:10px;padding-bottom:6px;" }, [
         al.cover ? el("img", { src: al.cover, alt: "", style: "width:44px;height:44px;border-radius:6px;object-fit:cover;flex-shrink:0;" }) : null,
         el("div", { style: "min-width:0;flex:1;" }, [
-          el("div", { textContent: al.title || tracks[0]?.title || "视频曲目", style: "font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" }),
-          el("div", { textContent: `${al.artist || tracks[0]?.artist || ""} · 共 ${tracks.length} 首`, className: "muted", style: "font-size:11px;" }),
+          el("div", { textContent: al.title || tracks[0]?.title || uiText("视频曲目"), style: "font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" }),
+          el("div", { textContent: uiText("{0} · 共 {1} 首", al.artist || tracks[0]?.artist || "", tracks.length), className: "muted", style: "font-size:11px;" }),
         ]),
       ]),
       ...tracks.map((t, idx) =>
@@ -37,7 +38,7 @@ import { renderQueue } from "./queue.js";
           el("button", {
             type: "button",
             className: "btn btn-primary btn-sm",
-            textContent: "播放",
+            textContent: uiText("播放"),
             onClick: () => {
               state.queue = tracks.slice();
               renderQueue();
@@ -48,11 +49,11 @@ import { renderQueue } from "./queue.js";
           el("button", {
             type: "button",
             className: "btn btn-ghost btn-sm",
-            textContent: "+队列",
+            textContent: uiText("+队列"),
             onClick: () => {
               state.queue.push(t);
               renderQueue();
-              showToast(`已加入队列：${t.title}`);
+              showToast(uiText("已加入队列：{0}", t.title));
             },
           }),
         ])
@@ -63,29 +64,29 @@ import { renderQueue } from "./queue.js";
 
   const handleAction = async (mode) => {
     const raw = inp.value.trim();
-    if (!raw) return showToast("请先粘贴视频链接");
+    if (!raw) return showToast(uiText("请先粘贴视频链接"));
     setBusy(true);
     try {
       const data = await parseVideoLink(raw);
       const tracks = data.tracks || [];
-      if (!tracks.length) return showToast("未解析到可播放音频");
+      if (!tracks.length) return showToast(uiText("未解析到可播放音频"));
       const startIdx = Math.max(0, Math.min(tracks.length - 1, data.target_index || 0));
       if (mode === "play") {
         state.queue = tracks.slice();
         renderQueue();
         playAtIndex(startIdx);
         modal.close();
-        showToast(`正在播放：${tracks[startIdx].title}`);
+        showToast(uiText("正在播放：{0}", tracks[startIdx].title));
       } else if (mode === "queue") {
         state.queue.push(...tracks);
         renderQueue();
         modal.close();
-        showToast(`已将 ${tracks.length} 首曲目加入播放队列`);
+        showToast(uiText("已将 {0} 首曲目加入播放队列", tracks.length));
       } else {
         renderPreview(data);
       }
     } catch (err) {
-      showToast(err.message || "解析失败");
+      showToast(err.message || uiText("解析失败"));
     } finally {
       setBusy(false);
     }

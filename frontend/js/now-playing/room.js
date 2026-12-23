@@ -1,3 +1,4 @@
+import { artistLabel, uiText } from "../core/i18n.js";
 import { bindKnob } from "./knob.js";
 import { $, audio, state } from "../core/state.js";
 import { el, formatTime, showToast } from "../core/ui.js";
@@ -6,10 +7,10 @@ import { startSpectrum, stopSpectrum } from "./visualizer.js";
 import { syncActiveLyric } from "../lyrics/sync.js";
 
 const rooms = [
-  ["classic", "经典频谱", "封面与实时声场"],
-  ["vinyl", "胡桃木唱机", "拨动开关 · 唱针落下"],
-  ["tape", "银色随身听", "按下琴键 · 磁带转动"],
-  ["radio", "暮色电台", "滑动刻度 · 调整进度"],
+  ["classic", uiText("经典频谱"), uiText("封面与实时声场")],
+  ["vinyl", uiText("胡桃木唱机"), uiText("拨动开关 · 唱针落下")],
+  ["tape", uiText("银色随身听"), uiText("按下琴键 · 磁带转动")],
+  ["radio", uiText("暮色电台"), uiText("滑动刻度 · 调整进度")],
 ];
 const overlay = $("now-playing-overlay");
 const face = $("machine-face");
@@ -17,11 +18,11 @@ const seek = $("room-seek");
 let current = "classic";
 let stored = false;
 
-const dial = `<label class="room-volume" title="外圈旋转 · 中心上下或左右拖动 · 滚轮调节 · 按住 Shift 微调">
-  <span class="room-knob"></span><input type="range" min="0" max="100" step="1" aria-label="音量">
+const dial = `<label class="room-volume" title="${uiText("外圈旋转 · 中心上下或左右拖动 · 滚轮调节 · 按住 Shift 微调")}">
+  <span class="room-knob"></span><input type="range" min="0" max="100" step="1" aria-label="${uiText("音量")}">
   <span class="vol-legend">VOL <output></output></span></label>`;
 const skip = (kind, label) => `<button type="button" data-key="${kind}" aria-label="${label}" title="${label}">${$("btn-"+kind).innerHTML}</button>`;
-const keys = `<div class="deck-keys">${skip("prev","上一首")}<button type="button" data-key="play"><span class="deck-icon"></span></button>${skip("next","下一首")}</div>`;
+const keys = `<div class="deck-keys">${skip("prev",uiText("上一首"))}<button type="button" data-key="play"><span class="deck-icon"></span></button>${skip("next",uiText("下一首"))}</div>`;
 const screws = '<i class="screw"></i>'.repeat(4);
 const machines = {
   vinyl: `<div class="wood-bed">
@@ -29,7 +30,7 @@ const machines = {
     <div class="arm-pivot"><div class="arm-wand"><i></i></div></div>
     <div class="plate-name"><b>Vinora</b> MODEL 33</div>
     <div class="deck-keys"><button type="button" data-key="play" class="flip-switch"><i class="deck-icon"></i><span>START / STOP</span></button>
-      ${skip("prev","上一首")}${skip("next","下一首")}</div>
+      ${skip("prev",uiText("上一首"))}${skip("next",uiText("下一首"))}</div>
     ${dial}<div class="speed-text">33⅓ &nbsp; • &nbsp; STEREO</div></div>`,
   tape: `<div class="silver-body">
     <div class="deck-heading"><b>OMNI</b><span>STEREO CASSETTE PLAYER &nbsp; / &nbsp; T–80</span><i class="deck-led"></i></div>
@@ -45,7 +46,7 @@ const machines = {
       <div class="radio-title"></div>
       <div class="tuning-glass"><div class="tuning-labels"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
         <div class="tuning-ruler"></div><i class="needle"></i>
-        <input class="radio-seek" type="range" min="0" max="100" step=".05" aria-label="调谐 · 播放进度" title="拖动刻度调整进度"></div>
+        <input class="radio-seek" type="range" min="0" max="100" step=".05" aria-label="${uiText("调谐 · 播放进度")}" title="${uiText("拖动刻度调整进度")}"></div>
       <div class="tuning-caption">TUNING &nbsp; • &nbsp; TRACK POSITION</div>
     </div>${keys}${dial}
   </div></div>`
@@ -55,9 +56,9 @@ function syncMetadata() {
   if (!overlay.dataset.room) return;
   const track = state.currentTrack;
   overlay.classList.toggle("room-empty", !track);
-  const title = track?.title || "选择一首歌";
+  const title = track?.title || uiText("选择一首歌");
   $("room-title").textContent = title;
-  $("room-artist").textContent = track?.artist || "按播放键开始聆听，或返回曲库选歌";
+  $("room-artist").textContent = artistLabel(track) || uiText("按播放键开始聆听，或返回曲库选歌");
   for (const node of face.querySelectorAll(".tape-song,.radio-title")) node.textContent = title;
   for (const holder of [$("room-art"), face.querySelector(".disc-image")]) {
     if (!holder) continue;
@@ -88,7 +89,7 @@ function syncSwitch() {
   const playing = !audio.paused && !audio.ended && !audio.error;
   face.classList.toggle("engaged", playing && !loading);
   face.classList.toggle("buffering", loading);
-  key.title = playing ? "暂停" : "播放";
+  key.title = playing ? uiText("暂停") : uiText("播放");
   key.setAttribute("aria-label", key.title);
   key.setAttribute("aria-pressed", String(playing));
   const icon = key.querySelector(".deck-icon");
@@ -180,7 +181,7 @@ $("room-fav").addEventListener("click", () => $("btn-fav-current").click());
 face.addEventListener("click", event => {
   const key = event.target.closest("[data-key]")?.dataset.key;
   if (!key) return;
-  if (key !== "play" && !state.queue.length) return showToast("请先播放一首歌曲");
+  if (key !== "play" && !state.queue.length) return showToast(uiText("请先播放一首歌曲"));
   $("btn-" + key).click();
 });
 face.addEventListener("input", event => {

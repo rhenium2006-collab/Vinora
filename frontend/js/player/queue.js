@@ -1,3 +1,4 @@
+import { artistLabel, uiText } from "../core/i18n.js";
 import { state, audio, $ } from "../core/state.js";
 import { SVG_PLAY, SVG_NOTE, SVG_HEART_EMPTY, SVG_HEART_FULL, svgNode } from "../core/icons.js";
 import { el, showToast } from "../core/ui.js";
@@ -19,7 +20,7 @@ function removeFromQueue(idx) {
     state.currentIndex = -1;
     renderQueue();
     saveLastPlaybackSession(true);
-    showToast(`已从队列移除：${removed?.title || "曲目"}`);
+    showToast(uiText("已从队列移除：{0}", removed?.title || uiText("曲目")));
     return;
   }
   if (idx < state.currentIndex) {
@@ -28,20 +29,20 @@ function removeFromQueue(idx) {
     const nextIdx = Math.min(idx, state.queue.length - 1);
     if (!audio.paused) {
       playAtIndex(nextIdx);
-      showToast(`已从队列移除：${removed?.title || "曲目"}`);
+      showToast(uiText("已从队列移除：{0}", removed?.title || uiText("曲目")));
       return;
     }
     state.currentIndex = nextIdx;
   }
   renderQueue();
   saveLastPlaybackSession(true);
-  showToast(`已从队列移除：${removed?.title || "曲目"}`);
+  showToast(uiText("已从队列移除：{0}", removed?.title || uiText("曲目")));
 }
 
 export function renderQueue() {
   const qEl = $("queue-list");
   const npQEl = $("np-queue-list");
-  if ($("np-queue-count")) $("np-queue-count").textContent = `${state.queue.length} 首`;
+  if ($("np-queue-count")) $("np-queue-count").textContent = uiText("{0} 首", state.queue.length);
 
   const buildItems = () =>
     state.queue.map((t, i) =>
@@ -51,14 +52,14 @@ export function renderQueue() {
       }, [
         el("div", { style: "min-width:0;flex:1;" }, [
           el("div", { className: "track-name", textContent: t.title }),
-          el("div", { className: "track-artist", textContent: `${t.artist} · ${t.source_label || t.source}` }),
+          el("div", { className: "track-artist", textContent: `${artistLabel(t)} · ${uiText(t.source_label) || t.source}` }),
         ]),
         i === state.currentIndex ? svgNode(SVG_PLAY) : null,
         el("button", {
           type: "button",
           className: "icon-btn queue-remove-btn",
-          title: "从播放队列移除",
-          "aria-label": "从播放队列移除",
+          title: uiText("从播放队列移除"),
+          "aria-label": uiText("从播放队列移除"),
           textContent: "×",
           onClick: (e) => {
             e.stopPropagation();
@@ -69,8 +70,8 @@ export function renderQueue() {
     );
 
   if (!state.queue.length) {
-    qEl.replaceChildren(el("p", { className: "muted", textContent: "播放队列为空" }));
-    if (npQEl) npQEl.replaceChildren(el("p", { className: "muted", textContent: "播放队列为空" }));
+    qEl.replaceChildren(el("p", { className: "muted", textContent: uiText("播放队列为空") }));
+    if (npQEl) npQEl.replaceChildren(el("p", { className: "muted", textContent: uiText("播放队列为空") }));
     return;
   }
   qEl.replaceChildren(...buildItems());
@@ -84,13 +85,13 @@ export async function toggleFavorite(track, btnNode = null) {
   if (exists) {
     state.library.favorites = state.library.favorites.filter((t) => t.id !== track.id);
     if (defPl) defPl.tracks = (defPl.tracks || []).filter((t) => t.id !== track.id);
-    showToast(`已取消收藏: ${track.title}`);
+    showToast(uiText("已取消收藏: {0}", track.title));
   } else {
     state.library.favorites = [track, ...state.library.favorites];
     if (defPl && !(defPl.tracks || []).some((t) => t.id === track.id)) {
       defPl.tracks = [track, ...(defPl.tracks || [])];
     }
-    showToast(`已收藏到「我的收藏」与「我喜欢的音乐」`);
+    showToast(uiText("已收藏到「我的收藏」与「我喜欢的音乐」"));
   }
   const favNow = isFav(track);
   if (btnNode) {
@@ -127,7 +128,7 @@ document.querySelectorAll("#favorites-tabs .tab").forEach((tab) => {
 function renderAlbumCardsInto(container) {
   const albums = state.library.favorite_albums || [];
   if (!albums.length) {
-    container.replaceChildren(el("p", { className: "muted", textContent: "暂无收藏的专辑，点击任意专辑进入详情页即可收藏" }));
+    container.replaceChildren(el("p", { className: "muted", textContent: uiText("暂无收藏的专辑，点击任意专辑进入详情页即可收藏") }));
     return;
   }
   container.replaceChildren(
@@ -148,7 +149,7 @@ function renderAlbumCardsInto(container) {
       }, [
         el("div", { className: "card-cover-wrap" }, [coverNode]),
         el("div", { className: "card-title", textContent: al.title }),
-        el("div", { className: "card-sub", textContent: `${al.artist || "未知歌手"} · ${al.source_label || al.source}` }),
+        el("div", { className: "card-sub", textContent: `${al.artist || uiText("未知歌手")} · ${uiText(al.source_label) || al.source}` }),
       ]);
     })
   );
@@ -182,7 +183,7 @@ function playNextInQueue(track) {
   }
   state.queue.splice(insertAt, 0, track);
   renderQueue();
-  showToast(`已设为下一首播放：${track.title}`);
+  showToast(uiText("已设为下一首播放：{0}", track.title));
 }
 
 let activeContextMenuEl = null;
@@ -213,26 +214,26 @@ export function openTrackContextMenu(e, track, tracks, idx) {
     );
   };
 
-  addItem("立即播放", () => playFromList(tracks, idx));
-  addItem("下一首播放", () => playNextInQueue(track));
-  addItem("添加到歌单", () => openPlaylistPicker(track));
+  addItem(uiText("立即播放"), () => playFromList(tracks, idx));
+  addItem(uiText("下一首播放"), () => playNextInQueue(track));
+  addItem(uiText("添加到歌单"), () => openPlaylistPicker(track));
 
   const videoUrl = getTrackVideoUrl(track);
   if (videoUrl || (track.source === "local" && track.file_path)) {
     menu.appendChild(el("div", { className: "track-context-sep" }));
   }
   if (videoUrl) {
-    addItem("在浏览器中查看原视频", () => openExternalUrl(videoUrl));
+    addItem(uiText("在浏览器中查看原视频"), () => openExternalUrl(videoUrl));
   }
   if (track.source !== "local") {
-    addItem("保存歌词到已保存列表", () => saveOnlineTrackLyricsToLibrary(track));
+    addItem(uiText("保存歌词到已保存列表"), () => saveOnlineTrackLyricsToLibrary(track));
     if (track.album || track.cover) {
-      addItem("保存专辑与封面到库", () => saveTrackMetaToLibrary(track));
+      addItem(uiText("保存专辑与封面到库"), () => saveTrackMetaToLibrary(track));
     }
   }
   if (track.source === "local" && track.file_path) {
-    addItem("在访达中显示", () => revealLocalFile(track.file_path));
-    addItem("编辑歌曲信息", () => openTrackInfoEditor(track));
+    addItem(uiText("在访达中显示"), () => revealLocalFile(track.file_path));
+    addItem(uiText("编辑歌曲信息"), () => openTrackInfoEditor(track));
   }
 
   document.body.appendChild(menu);

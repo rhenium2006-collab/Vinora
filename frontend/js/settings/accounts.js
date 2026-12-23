@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { showToast } from "../core/ui.js";
 import { apiGet, apiPost } from "../core/api.js";
@@ -18,16 +19,16 @@ function updateLoginStatusUI(cfg) {
   const biHas = Boolean(cfg?.cookies?.bilibili && cfg.cookies.bilibili.trim());
   const spHas = Boolean(cfg?.spotify?.client_id && cfg?.spotify?.client_secret);
   if ($("status-qq-login")) {
-    $("status-qq-login").textContent = qqHas ? "已登录 ✓" : "未登录";
+    $("status-qq-login").textContent = qqHas ? uiText("已登录 ✓") : uiText("未登录");
   }
   if ($("status-netease-login")) {
-    $("status-netease-login").textContent = neHas ? "已登录 ✓" : "未登录";
+    $("status-netease-login").textContent = neHas ? uiText("已登录 ✓") : uiText("未登录");
   }
   if ($("status-bilibili-login")) {
-    $("status-bilibili-login").textContent = biHas ? "已登录 ✓" : "未登录";
+    $("status-bilibili-login").textContent = biHas ? uiText("已登录 ✓") : uiText("未登录");
   }
   if ($("status-spotify-login")) {
-    $("status-spotify-login").textContent = spHas ? "已配置 ✓" : "未配置";
+    $("status-spotify-login").textContent = spHas ? uiText("已配置 ✓") : uiText("未配置");
   }
 }
 
@@ -58,7 +59,7 @@ $("btn-open-settings").addEventListener("click", () => {
 });
 
 $("btn-global-refresh")?.addEventListener("click", async () => {
-  showToast("正在刷新...");
+  showToast(uiText("正在刷新..."));
   try {
     const [cfg, lib] = await Promise.all([apiGet("/api/config"), apiGet("/api/library")]);
     state.config = cfg;
@@ -82,14 +83,14 @@ $("btn-global-refresh")?.addEventListener("click", async () => {
       await runSearch(q);
     }
   }
-  showToast("已刷新");
+  showToast(uiText("已刷新"));
 });
 
 $("btn-login-qq")?.addEventListener("click", () => {
   if (window.webkit?.messageHandlers?.omniNative) {
     window.webkit.messageHandlers.omniNative.postMessage({ action: "loginPlatform", platform: "qq" });
   } else {
-    showToast("请在 Vinora 桌面端中使用一键登录，或手动粘贴 Cookie");
+    showToast(uiText("请在 Vinora 桌面端中使用一键登录，或手动粘贴 Cookie"));
   }
 });
 
@@ -97,7 +98,7 @@ $("btn-login-netease")?.addEventListener("click", () => {
   if (window.webkit?.messageHandlers?.omniNative) {
     window.webkit.messageHandlers.omniNative.postMessage({ action: "loginPlatform", platform: "netease" });
   } else {
-    showToast("请在 Vinora 桌面端中使用一键登录，或手动粘贴 Cookie");
+    showToast(uiText("请在 Vinora 桌面端中使用一键登录，或手动粘贴 Cookie"));
   }
 });
 
@@ -108,14 +109,14 @@ $("btn-logout-qq")?.addEventListener("click", async () => {
   state.config = await apiPost("/api/config", cfg);
   $("cfg-cookie-qq").value = "";
   updateLoginStatusUI(state.config);
-  showToast("已退出 QQ 音乐登录");
+  showToast(uiText("已退出 QQ 音乐登录"));
 });
 
 $("btn-login-bilibili")?.addEventListener("click", () => {
   if (window.webkit?.messageHandlers?.omniNative) {
     window.webkit.messageHandlers.omniNative.postMessage({ action: "loginPlatform", platform: "bilibili" });
   } else {
-    showToast("请在 Vinora 桌面端中使用一键登录");
+    showToast(uiText("请在 Vinora 桌面端中使用一键登录"));
   }
 });
 
@@ -138,7 +139,7 @@ $("btn-clear-spotify")?.addEventListener("click", async () => {
   $("cfg-spotify-secret").value = "";
   state.config = await apiPost("/api/config", cfg);
   updateLoginStatusUI(state.config);
-  showToast("已清除 Spotify 凭证");
+  showToast(uiText("已清除 Spotify 凭证"));
 });
 
 $("btn-logout-bilibili")?.addEventListener("click", async () => {
@@ -147,7 +148,7 @@ $("btn-logout-bilibili")?.addEventListener("click", async () => {
   cfg.cookies.bilibili = "";
   state.config = await apiPost("/api/config", cfg);
   updateLoginStatusUI(state.config);
-  showToast("已退出 Bilibili 登录");
+  showToast(uiText("已退出 Bilibili 登录"));
 });
 
 $("btn-logout-netease")?.addEventListener("click", async () => {
@@ -157,12 +158,12 @@ $("btn-logout-netease")?.addEventListener("click", async () => {
   state.config = await apiPost("/api/config", cfg);
   $("cfg-cookie-netease").value = "";
   updateLoginStatusUI(state.config);
-  showToast("已退出网易云音乐登录");
+  showToast(uiText("已退出网易云音乐登录"));
 });
 
 window.onNativePlatformLogin = async (platform, cookieStr) => {
   if (!cookieStr || !cookieStr.trim()) {
-    showToast("未检测到登录 Cookie，请确认已完成登录后再点击保存");
+    showToast(uiText("未检测到登录 Cookie，请确认已完成登录后再点击保存"));
     return;
   }
   const cfg = state.config || (await apiGet("/api/config"));
@@ -172,8 +173,8 @@ window.onNativePlatformLogin = async (platform, cookieStr) => {
   if (platform === "qq" && $("cfg-cookie-qq")) $("cfg-cookie-qq").value = cookieStr.trim();
   if (platform === "netease" && $("cfg-cookie-netease")) $("cfg-cookie-netease").value = cookieStr.trim();
   updateLoginStatusUI(state.config);
-  const label = platform === "qq" ? "QQ 音乐" : (platform === "bilibili" ? "Bilibili" : "网易云音乐");
-  showToast(`${label}登录状态已永久保存！`);
+  const label = platform === "qq" ? uiText("QQ 音乐") : (platform === "bilibili" ? "Bilibili" : uiText("网易云音乐"));
+  showToast(uiText("{0}登录状态已永久保存！", label));
 };
 
 async function saveAllSettings() {
@@ -197,7 +198,7 @@ async function saveAllSettings() {
   };
   state.config = await apiPost("/api/config", cfg);
   updateLoginStatusUI(state.config);
-  showToast("设置已保存");
+  showToast(uiText("设置已保存"));
 }
 
 $("btn-save-settings").addEventListener("click", saveAllSettings);

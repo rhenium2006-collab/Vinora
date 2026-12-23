@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { state, audio, $ } from "../core/state.js";
 import { openConfirmDialog } from "../core/ui.js";
 import { renderTrackList } from "./tracks.js";
@@ -13,14 +14,14 @@ try {
 
 export function renderRecent() {
   $("recent-summary").textContent = listeningHistory.length
-    ? `最近听过的 ${listeningHistory.length} 首歌曲 · 仅保存在此设备`
-    : "播放歌曲后会出现在这里";
+    ? uiText("最近听过的 {0} 首歌曲 · 仅保存在此设备", listeningHistory.length)
+    : uiText("播放歌曲后会出现在这里");
   $("recent-play").disabled = $("recent-clear").disabled = !listeningHistory.length;
   renderTrackList($("recent-tracks"), listeningHistory);
 }
 $("recent-play").addEventListener("click", () => playFromList(listeningHistory, 0));
 $("recent-clear").addEventListener("click", async () => {
-  if (!await openConfirmDialog("清空最近播放", "清空此设备的播放记录？歌曲、收藏和播放队列将保留。")) return;
+  if (!await openConfirmDialog(uiText("清空最近播放"), uiText("清空此设备的播放记录？歌曲、收藏和播放队列将保留。"))) return;
   listeningHistory = [];
   try { localStorage.removeItem("omni_recent"); } catch {}
   renderRecent();
@@ -42,6 +43,6 @@ audio.addEventListener("playing", () => {
   setPlayBtnState(true);
   rememberPlayback(state.currentTrack);
   if (state.currentTrack && state.currentTrack.source !== "local") {
-    $("btn-decoder-pill").textContent = "在线流媒体";
+    $("btn-decoder-pill").textContent = uiText("在线流媒体");
   }
 });

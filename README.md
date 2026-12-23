@@ -1,71 +1,46 @@
 # Vinora
 
-Vinora 是一个在本机运行的多音源播放器。浏览器版与 macOS 桌面版共用 Python 后端和同一套 Web 界面。
+Vinora plays local files, cloud music, and online streams in a browser or macOS app. Search across services, build playlists, and edit synced lyrics.
 
-- **曲库**　扫描本地文件夹和 iCloud Drive，接入 WebDAV 与音频直链，管理歌单、收藏、封面和最近播放。
-- **搜索**　按歌曲、歌手、专辑检索，聚合网易云音乐、QQ 音乐、Apple Music、Spotify、Bilibili、YouTube 及本地和云盘结果。
-- **播放**　支持队列、均衡器、实时频谱、全屏播放和带时间轴的双语歌词。歌词工坊可匹配、编辑、生成与翻译歌词。
+## Quick start
 
-## 播放与均衡器
-
-平直模式下，未使用实时频谱时可以直接使用原生播放器。启动频谱或调整均衡器后，本次会话会保留 Web Audio 连接。均衡器会根据各频段叠加后的最大增益自动调低前级，并显示补偿值。强提升预设的整体响度可能降低。补偿无法修复音源已有的破音。
-
-## 听音室
-
-三种拟物模式共用全窗机身布局，右侧玻璃歌词窗沿用自定义背景照片，底部控制台可拖动进度、收藏和切换播放模式。
-
-自定义背景照片会跟随拟物主题自动调色。胡桃木唱机使用复古棕，银色随身听使用银蓝，暮色电台使用墨绿和琥珀色。切回经典频谱即可恢复原有背景设置。
-
-主题会同步应用到搜索、曲库导航和底部播放栏。听音室右侧的播放列表与设置、主界面的歌词与队列均以浮窗打开。拖动面板左缘调整宽度，按 Esc 收起。
-
-从顶部「听音室」进入，或在「设置 → 外观与主题」预览并保存偏好。播放中可随时切换经典频谱、胡桃木唱机、银色随身听和暮色电台。拨动唱机开关或按下随身听琴键即可启停，沿旋钮外圈转动或从中心上下、左右拖动调音量，滚轮也可调节，按住 Shift 可微调，拖动电台刻度跳转播放位置。
-
-歌词动效可独立选择。流金唱针按行扫光，星屑聚字让文字从四周聚拢，潮汐波纹逐字起伏，暗房显影逐渐对焦。普通 LRC 按相邻时间戳估算行内进度，无法保证逐字对齐人声。开启系统「减弱动态效果」可减少动画。
-
-## 快速启动
-
-在项目根目录运行以下命令。后端只使用 Python 标准库，前端由浏览器直接加载，无需安装 npm 包。
+Use Python 3.9 or later. No package installation is required.
 
 ```sh
 python3 -m backend.server
 ```
 
-在现代浏览器打开 [本地播放器](http://127.0.0.1:8765/)，选择「添加文件夹」或搜索歌曲。macOS 也可以双击 [Vinora.command](Vinora.command)。保留了 `python3 backend/server.py` 入口。请通过 HTTP 打开页面，直接双击 HTML 无法连接本地 API。
+Open [Vinora](http://127.0.0.1:8765/) and choose **Add Folder** or search for a song. On macOS, you can also double-click `Vinora.command`.
 
-建议使用 Python 3.9 或更高版本。端口占用时可运行 `PORT=8766 python3 -m backend.server`，然后访问对应端口。
+English is the default. Choose **Settings → Language** to switch to Simplified Chinese. The player reloads and remembers your choice on this device.
 
-## macOS 桌面版
+## macOS app
 
-安装 Xcode Command Line Tools 后，在 macOS 上运行以下命令。
+Install Xcode Command Line Tools, then run the following commands.
 
 ```sh
 bash macos/build_app.sh
 open dist/Vinora.app
 ```
 
-构建脚本编译 Swift 外壳、打包前后端并执行本机临时签名校验。桌面版启动时使用 `/usr/bin/python3`，监听本机 18765 端口。修改源码后需重新构建桌面版。
+Rebuild after editing the source. The app uses the system Python and listens on port 18765.
 
-## 功能依赖
+## Optional features
 
-| 功能 | 运行条件 |
-| --- | --- |
-| 本地扫描与基础播放 | Python 3 和支持相应媒体格式的现代浏览器 |
-| 音频探测与转码 | 按格式使用 macOS 的 afinfo、afconvert 或可选的 FFmpeg |
-| 在线音乐和视频 | 可用性取决于地区、账号和平台接口。部分内容仅提供试听或外部链接。YouTube 音频解析需要 yt-dlp 或 youtube-dl |
-| Spotify 搜索 | 在设置里填写客户端凭据 |
-| 歌词生成与翻译 | 可配置兼容 OpenAI 的服务、Gemini 或 Ollama。生成可回退到模板，翻译可能调用第三方服务 |
-| 系统文件选择、Music.app 联动 | macOS 桌面环境及相应的系统权限 |
+- Connect iCloud Drive, WebDAV, or direct audio links.
+- Add Spotify credentials in Settings. Some services require an account or limit playback by region.
+- Install FFmpeg for additional formats or yt-dlp for YouTube audio.
+- Use built-in lyric templates or connect an AI provider. Online searches and translations send content to external services.
 
-## 数据与隐私
+## Privacy
 
-默认数据目录为 `~/Library/Application Support/Vinora/`，可通过 `VINORA_DATA_DIR` 指定其他位置。缓存位于 `~/Library/Caches/Vinora/`，可通过 `VINORA_CACHE_DIR` 更改。自定义数据目录时缓存默认放在其 cache 子目录。首次启动不导入旧数据，默认不扫描音乐和 iCloud。可在设置中添加来源。空白配置见 [config.example.json](config.example.json)，请勿将真实凭据填入示例。磁盘凭据以明文保存。浏览器和桌面版默认共享磁盘曲库，界面偏好和最近播放按浏览器来源分别保存。
+Music folders and iCloud scanning are off by default. Credentials are stored in plain text. Keep the local server private and never share your configuration.
 
-服务面向本机使用。配置文件可能包含 Cookie、WebDAV 密码和 API 密钥。请不要公开配置、曲库、日志或带个人路径的截图。有关本地文件删除、数据迁移和网络访问的说明见[架构导读](docs/architecture.md#数据与运行边界)。
+| Files | Default location | Override |
+| --- | --- | --- |
+| Settings and library | `~/Library/Application Support/Vinora` | `VINORA_DATA_DIR` |
+| Cache | `~/Library/Caches/Vinora` | `VINORA_CACHE_DIR` |
 
-## 开发与发布
+The app and browser share the library. Each keeps its own preferences and recent plays.
 
-- [架构导读](docs/architecture.md) 按操作定位前端模块、后端接口和音源实现。
-- [贡献指南](CONTRIBUTING.md) 说明如何运行测试、添加音源和制作源码包。
-- [接口注册表](backend/api/__init__.py) 列出全部 GET 与 POST 地址。
-
-本目录暂未指定开源许可证。
+[Example configuration](config.example.json) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md)

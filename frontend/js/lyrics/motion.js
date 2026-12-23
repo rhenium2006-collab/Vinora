@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { $, audio, state, reducedMotion } from "../core/state.js";
 import { linePhase } from "./timing.js";
 
@@ -83,7 +84,7 @@ export function changeMotion(next, force = false) {
   for (const pane of [$("lyrics-scroll"), $("np-lyrics-scroll")]) pane.dataset.motion = mode;
   for (const node of active) prepare(node, node.textContent);
   sample.dataset.motion = mode;
-  prepare(sample.firstElementChild, "让星光落在唱片的纹路里");
+  prepare(sample.firstElementChild, uiText("让星光落在唱片的纹路里"));
   tick();
   preview();
 }

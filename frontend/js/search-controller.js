@@ -1,16 +1,17 @@
+import { uiText } from "./core/i18n.js";
 export function createSearch({
   state, $, SVG_NOTE, svgNode, el, showToast, apiGet, switchView, openAlbumView, renderTrackList, document,
 }) {
   $("global-search-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const q = $("global-search-input").value.trim();
-    if (!q) return showToast("请输入搜索关键词");
+    if (!q) return showToast(uiText("请输入搜索关键词"));
     switchView("search");
     runSearch(q);
   });
 
   let _searchSeq = 0;
-  const searchSourceNames = { all: "全部", netease: "网易云", qq: "QQ音乐", apple: "Apple", spotify: "Spotify", youtube: "YouTube", bilibili: "Bilibili", local: "本地", cloud: "云盘" };
+  const searchSourceNames = { all: uiText("全部"), netease: uiText("网易云"), qq: uiText("QQ音乐"), apple: "Apple", spotify: "Spotify", youtube: "YouTube", bilibili: "Bilibili", local: uiText("本地"), cloud: uiText("云盘") };
 
   function collapseSources(tracks) {
     const groups = new Map();
@@ -75,7 +76,7 @@ export function createSearch({
     if (unique.length < scoped.length) {
       countsEl.appendChild(el("button", {
         type: "button", className: "chip",
-        textContent: state.showAllSources ? "合并同曲音源" : `展开其他音源 (+${scoped.length - unique.length})`,
+        textContent: state.showAllSources ? uiText("合并同曲音源") : uiText("展开其他音源 (+{0})", scoped.length - unique.length),
         onClick: () => {
           state.showAllSources = !state.showAllSources;
           renderSearchFiltered();
@@ -85,7 +86,7 @@ export function createSearch({
 
     if (isAlbum) {
       if (!filtered.length) {
-        albumsBox.replaceChildren(el("p", { className: "muted", textContent: "未找到相关专辑" }));
+        albumsBox.replaceChildren(el("p", { className: "muted", textContent: uiText("未找到相关专辑") }));
         return;
       }
       albumsBox.replaceChildren(
@@ -106,7 +107,7 @@ export function createSearch({
           }, [
             el("div", { className: "card-cover-wrap" }, [coverNode]),
             el("div", { className: "card-title", textContent: al.title }),
-            el("div", { className: "card-sub", textContent: `${al.artist || "未知歌手"} · ${al.source_label || al.source}` }),
+            el("div", { className: "card-sub", textContent: `${al.artist || uiText("未知歌手")} · ${uiText(al.source_label) || al.source}` }),
           ]);
         })
       );
@@ -142,7 +143,7 @@ export function createSearch({
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) {
-      throw new Error(data.error || "解析视频链接失败");
+      throw new Error(uiText(data.error) || uiText("解析视频链接失败"));
     }
     return data;
   }
@@ -164,7 +165,7 @@ export function createSearch({
     container.classList.toggle("hidden", apiMode === "album" && !videoLink);
     albumsBox.classList.toggle("hidden", apiMode !== "album" || videoLink);
     if (videoLink) {
-      $("search-summary").textContent = "正在解析视频链接为可播放曲目...";
+      $("search-summary").textContent = uiText("正在解析视频链接为可播放曲目...");
       container.replaceChildren();
       countsEl.replaceChildren();
       try {
@@ -177,13 +178,13 @@ export function createSearch({
           tab.classList.toggle("active", tab.dataset.searchMode === "all");
         });
         state.searchResultsAll = tracks;
-        $("search-summary").textContent = `已从视频链接解析 ${tracks.length} 首曲目（点击即可播放）`;
+        $("search-summary").textContent = uiText("已从视频链接解析 {0} 首曲目（点击即可播放）", tracks.length);
         renderSearchFiltered();
-        showToast("已解析视频链接为可播放曲目");
+        showToast(uiText("已解析视频链接为可播放曲目"));
       } catch (err) {
         if (seq !== _searchSeq) return;
-        $("search-summary").textContent = err.message || "视频链接解析失败";
-        showToast(err.message || "视频链接解析失败");
+        $("search-summary").textContent = err.message || uiText("视频链接解析失败");
+        showToast(err.message || uiText("视频链接解析失败"));
       }
       return;
     }
@@ -193,10 +194,10 @@ export function createSearch({
       const cached = state.searchCache.get(cacheKey);
       if (state.searchMode === "album") {
         state.searchAlbumsAll = cached.albums || [];
-        $("search-summary").textContent = `“${query}” 共找到 ${state.searchAlbumsAll.length} 张专辑`;
+        $("search-summary").textContent = uiText("“{0}” 共找到 {1} 张专辑", query, state.searchAlbumsAll.length);
       } else {
         state.searchResultsAll = cached.items || [];
-        $("search-summary").textContent = cached.summary || `“${query}” 共找到 ${state.searchResultsAll.length} 首曲目`;
+        $("search-summary").textContent = cached.summary || uiText("“{0}” 共找到 {1} 首曲目", query, state.searchResultsAll.length);
       }
       renderSearchFiltered();
       return;
@@ -204,10 +205,10 @@ export function createSearch({
 
     const modeLabel =
       biliOnly ? "Bilibili " :
-      state.searchMode === "title" ? "按曲名" :
-      state.searchMode === "album" ? "按专辑" :
-      state.searchMode === "artist" ? "按作者" : "综合";
-    $("search-summary").textContent = `正在${modeLabel}搜索 “${query}” ...`;
+      state.searchMode === "title" ? uiText("按曲名") :
+      state.searchMode === "album" ? uiText("按专辑") :
+      state.searchMode === "artist" ? uiText("按作者") : uiText("综合");
+    $("search-summary").textContent = uiText("正在{0}搜索 “{1}” ...", modeLabel, query);
     container.replaceChildren();
     albumsBox.replaceChildren();
     countsEl.replaceChildren();
@@ -227,7 +228,7 @@ export function createSearch({
           previewTracks = preview.tracks?.length ? preview.tracks : preview.similar;
           if (!previewTracks?.length) return;
           state.searchResultsAll = previewTracks;
-          $("search-summary").textContent = `已找到 ${preview.tracks.length} 首 Bilibili 曲目，正在搜索其他平台…`;
+          $("search-summary").textContent = uiText("已找到 {0} 首 Bilibili 曲目，正在搜索其他平台…", preview.tracks.length);
           renderSearchFiltered();
         } catch {
           // The aggregate request still owns the final results and error message.
@@ -242,8 +243,8 @@ export function createSearch({
       if (state.searchMode === "album") {
         const albums = data.albums || [];
         state.searchAlbumsAll = albums;
-        $("search-summary").textContent = `“${query}” 共找到 ${albums.length} 张专辑`;
-        if (missing.length) $("search-summary").textContent += ` · ${missing.join("、")} 暂未响应`;
+        $("search-summary").textContent = uiText("“{0}” 共找到 {1} 张专辑", query, albums.length);
+        if (missing.length) $("search-summary").textContent += uiText(" · {0} 暂未响应", missing.join("、"));
         if (albums.length && !missing.length) rememberSearch(cacheKey, { albums });
         renderSearchFiltered();
         return;
@@ -258,10 +259,10 @@ export function createSearch({
       const matched = Math.max(0, direct.length - (data.related_count || 0));
       const related = items.length - matched;
       let summary = matched
-        ? `“${query}” 匹配 ${matched} 条` + (related ? `，另有 ${related} 条相关结果` : "")
-        : items.length ? `未直接匹配“${query}”，以下是 ${items.length} 条相近结果`
-        : `未找到“${query}”，试试缩短关键词或切换搜索方式`;
-      if (missing.length) summary += ` · ${missing.join("、")} 暂未响应`;
+        ? uiText("“{0}” 匹配 {1} 条", query, matched) + (related ? uiText("，另有 {0} 条相关结果", related) : "")
+        : items.length ? uiText("未直接匹配“{0}”，以下是 {1} 条相近结果", query, items.length)
+        : uiText("未找到“{0}”，试试缩短关键词或切换搜索方式", query);
+      if (missing.length) summary += uiText(" · {0} 暂未响应", missing.join("、"));
       $("search-summary").textContent = summary;
       if (items.length && !missing.length) rememberSearch(cacheKey, { items, summary });
 
@@ -269,11 +270,11 @@ export function createSearch({
     } catch (err) {
       if (seq !== _searchSeq) return;
       if (previewTracks?.length) {
-        $("search-summary").textContent = "其他平台搜索失败，已保留 Bilibili 结果";
+        $("search-summary").textContent = uiText("其他平台搜索失败，已保留 Bilibili 结果");
         return;
       }
-      $("search-summary").textContent = "搜索失败";
-      (apiMode === "album" ? albumsBox : container).replaceChildren(el("p", { className: "muted", textContent: `搜索出错: ${err.message}` }));
+      $("search-summary").textContent = uiText("搜索失败");
+      (apiMode === "album" ? albumsBox : container).replaceChildren(el("p", { className: "muted", textContent: uiText("搜索出错: {0}", err.message) }));
     } finally {
       finished = true;
       clearTimeout(previewTimer);

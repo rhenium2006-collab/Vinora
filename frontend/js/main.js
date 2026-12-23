@@ -1,3 +1,4 @@
+import "./settings/language.js";
 import { state, $ } from "./core/state.js";
 import "./core/icons.js";
 import "./core/ui.js";

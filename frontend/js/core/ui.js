@@ -1,7 +1,8 @@
+import { uiText } from "./i18n.js";
 import { $ } from "./state.js";
 import { svgNode, SOURCE_ICONS } from "./icons.js";
 
-export function openInputDialog(title, defaultValue = "", placeholder = "请输入...") {
+export function openInputDialog(title, defaultValue = "", placeholder = uiText("请输入...")) {
   return new Promise((resolve) => {
     const dlg = $("input-dialog");
     const field = $("input-dialog-field");

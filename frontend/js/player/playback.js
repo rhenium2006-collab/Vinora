@@ -1,3 +1,4 @@
+import { artistLabel, uiText } from "../core/i18n.js";
 import { state, audio, $, reducedMotion } from "../core/state.js";
 import { SVG_HEART_EMPTY, SVG_HEART_FULL, svgNode, SOURCE_ICONS } from "../core/icons.js";
 import { showToast, formatTime } from "../core/ui.js";
@@ -44,7 +45,7 @@ export async function playFromList(tracks, idx) {
       if (expandSeq !== window._expandSeq) return;
       if (res?.tracks && res.tracks.length > 1) {
         state.queue = res.tracks;
-        showToast(`已展开合集，共 ${res.tracks.length} 首曲目`);
+        showToast(uiText("已展开合集，共 {0} 首曲目", res.tracks.length));
         playAtIndex(0);
         return;
       }
@@ -55,7 +56,7 @@ export async function playFromList(tracks, idx) {
 
   if (!track?.play_url) {
     setPlayLoadingState(false);
-    return showToast("该曲目暂无可播放音频流");
+    return showToast(uiText("该曲目暂无可播放音频流"));
   }
   state.queue = [...tracks];
   playAtIndex(idx);
@@ -66,7 +67,7 @@ export async function playAtIndex(idx) {
   const track = state.queue[idx];
   if (!track?.play_url) {
     setPlayLoadingState(false);
-    showToast("该曲目暂无可播放音频流");
+    showToast(uiText("该曲目暂无可播放音频流"));
     return;
   }
   state.currentIndex = idx;
@@ -90,7 +91,7 @@ export async function playAtIndex(idx) {
   badge.className = `badge badge-${track.source}`;
   badge.replaceChildren(
     SOURCE_ICONS[track.source] ? svgNode(SOURCE_ICONS[track.source]) : null,
-    document.createTextNode(track.source_label || track.source)
+    document.createTextNode(uiText(track.source_label) || track.source)
   );
   badge.classList.remove("hidden");
 
@@ -164,7 +165,7 @@ export async function playAtIndex(idx) {
     audio.addEventListener("playing", () => {
       clearWatchdog();
       if (state.currentTrack?.id === expectedId && track.source !== "local") {
-        $("btn-decoder-pill").textContent = "在线流媒体";
+        $("btn-decoder-pill").textContent = uiText("在线流媒体");
       }
     }, { once: true });
     audio.addEventListener("error", clearWatchdog, { once: true });
@@ -174,9 +175,9 @@ export async function playAtIndex(idx) {
       audio.removeEventListener("progress", onProgress);
       if (state.currentTrack?.id === expectedId && audio.readyState < 2 && audio.buffered.length === 0 && !audio.paused) {
         if ((track.source === "bilibili" || track.source === "youtube") && track.external_url) {
-          showToast("音频缓冲较慢，可点击右下角「看视频」在浏览器打开");
+          showToast(uiText("音频缓冲较慢，可点击右下角「看视频」在浏览器打开"));
         } else {
-          showToast("音源缓冲较慢，可尝试切换其他平台或检查网络");
+          showToast(uiText("音源缓冲较慢，可尝试切换其他平台或检查网络"));
         }
       }
     }, timeoutMs);
@@ -192,7 +193,7 @@ export async function playAtIndex(idx) {
     window._pendingMetaHandler = onMeta;
     audio.addEventListener("loadedmetadata", onMeta, { once: true });
   }
-  $("btn-decoder-pill").textContent = "正在缓冲音源...";
+  $("btn-decoder-pill").textContent = uiText("正在缓冲音源...");
   syncWatchVideoBtn(track);
 
   try {
@@ -213,11 +214,11 @@ export async function playAtIndex(idx) {
     apiGet(`/api/decoder/probe?path=${encodeURIComponent(track.file_path)}`).then((d) => {
       if (seq !== window._playSeq) return;
       state.decoderInfo = d;
-      const format = d.codec || d.format || track.format || "本地音频";
+      const format = d.codec || d.format || track.format || uiText("本地音频");
       $("btn-decoder-pill").textContent = d.sample_rate ? `${format} · ${(d.sample_rate / 1000).toFixed(1)} kHz` : format;
     }).catch(() => {});
   } else {
-    $("btn-decoder-pill").textContent = "在线流媒体";
+    $("btn-decoder-pill").textContent = uiText("在线流媒体");
   }
 
   renderQueue();
@@ -229,7 +230,7 @@ export function updatePlayerSubLinks(track) {
   const albumBtn = $("player-album");
   const sep = $("player-sub-sep");
   if (!track) return;
-  artistBtn.textContent = track.artist || "未知歌手";
+  artistBtn.textContent = artistLabel(track) || uiText("未知歌手");
   if (track.album && track.album !== "Unknown Album") {
     albumBtn.textContent = track.album;
     albumBtn.classList.remove("hidden");
@@ -312,7 +313,7 @@ export function restoreLastPlaybackSession() {
     badge.className = `badge badge-${track.source}`;
     badge.replaceChildren(
       SOURCE_ICONS[track.source] ? svgNode(SOURCE_ICONS[track.source]) : null,
-      document.createTextNode(track.source_label || track.source)
+      document.createTextNode(uiText(track.source_label) || track.source)
     );
     badge.classList.remove("hidden");
 
@@ -373,7 +374,7 @@ $("btn-play").addEventListener("click", () => {
     const songs = (state.view === "local" ? state.localPlaybackList : state.visibleTracks) || [];
     const playable = songs.filter(t => t.media_type !== "video" && t.play_url);
     if (playable.length) return playFromList(playable, 0);
-    return showToast("请先选择一首歌曲");
+    return showToast(uiText("请先选择一首歌曲"));
   }
   ensureAudioGraph();
   if (audio.paused) {

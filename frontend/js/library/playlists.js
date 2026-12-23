@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { SVG_NOTE, SVG_HEART_EMPTY, SVG_HEART_FULL, svgNode } from "../core/icons.js";
 import { openInputDialog, el, showToast } from "../core/ui.js";
@@ -21,7 +22,7 @@ export function renderSidebarPlaylists() {
       }, [
         el("span", { style: "display:inline-flex;align-items:center;gap:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" }, [
           svgNode(SVG_NOTE),
-          document.createTextNode(pl.name),
+          document.createTextNode(playlistName(pl)),
         ]),
         el("span", { className: "muted", textContent: String((pl.tracks || []).length) }),
       ])
@@ -41,7 +42,7 @@ function updateAlbumFavBtn() {
   btn.classList.toggle("mode-active", fav);
   btn.replaceChildren(
     svgNode(fav ? SVG_HEART_FULL : SVG_HEART_EMPTY),
-    document.createTextNode(fav ? "已收藏专辑" : "收藏专辑")
+    document.createTextNode(fav ? uiText("已收藏专辑") : uiText("收藏专辑"))
   );
 }
 
@@ -66,7 +67,7 @@ export async function openAlbumView(track, opts = {}) {
   updateAlbumFavBtn();
 
   $("al-hero-title").textContent = track.album;
-  $("al-hero-sub").textContent = `${track.artist || ""} · 正在加载专辑曲目...`;
+  $("al-hero-sub").textContent = uiText("{0} · 正在加载专辑曲目...", track.artist || "");
   $("al-hero-desc").textContent = "";
   const heroCover = $("al-hero-cover");
   if (track.cover) {
@@ -74,7 +75,7 @@ export async function openAlbumView(track, opts = {}) {
   } else {
     heroCover.replaceChildren(svgNode(SVG_NOTE));
   }
-  $("album-tracks").replaceChildren(el("p", { className: "muted", textContent: "正在加载专辑内容..." }));
+  $("album-tracks").replaceChildren(el("p", { className: "muted", textContent: uiText("正在加载专辑内容...") }));
 
   try {
     const res = await apiGet(
@@ -91,14 +92,14 @@ export async function openAlbumView(track, opts = {}) {
     updateAlbumFavBtn();
 
     $("al-hero-title").textContent = state.currentAlbum.title;
-    const metaParts = [state.currentAlbum.artist, al.date, `${tracks.length} 首歌曲`].filter(Boolean);
+    const metaParts = [state.currentAlbum.artist, al.date, uiText("{0} 首歌曲", tracks.length)].filter(Boolean);
     $("al-hero-sub").textContent = metaParts.join(" · ");
     $("al-hero-desc").textContent = al.desc || "";
     if (state.currentAlbum.cover) heroCover.replaceChildren(el("img", { src: state.currentAlbum.cover, alt: state.currentAlbum.title }));
     renderTrackList($("album-tracks"), tracks, { context: "album" });
   } catch (err) {
     if (state.currentNavEntry !== entry) return;
-    $("album-tracks").replaceChildren(el("p", { className: "muted", textContent: `加载专辑失败: ${err.message}` }));
+    $("album-tracks").replaceChildren(el("p", { className: "muted", textContent: uiText("加载专辑失败: {0}", err.message) }));
   }
 }
 
@@ -118,10 +119,10 @@ $("btn-al-fav")?.addEventListener("click", async () => {
   state.library.favorite_albums = state.library.favorite_albums || [];
   if (isAlbumFav(al)) {
     state.library.favorite_albums = state.library.favorite_albums.filter((a) => a.id !== al.id);
-    showToast(`已取消收藏专辑：${al.title}`);
+    showToast(uiText("已取消收藏专辑：{0}", al.title));
   } else {
     state.library.favorite_albums = [al, ...state.library.favorite_albums];
-    showToast(`已收藏专辑：${al.title}`);
+    showToast(uiText("已收藏专辑：{0}", al.title));
   }
   updateAlbumFavBtn();
   updateAlbumCountBadge();
@@ -135,17 +136,17 @@ export function openPlaylistView(plId, opts = {}) {
   switchView("playlist", opts);
   const pl = (state.library.playlists || []).find((p) => p.id === plId);
   if (!pl) return;
-  $("pl-hero-title").textContent = pl.name;
+  $("pl-hero-title").textContent = playlistName(pl);
   const tracks = pl.tracks || [];
-  const createdStr = pl.created_at ? `${pl.created_at} 创建 · ` : "";
-  $("pl-hero-sub").textContent = `${createdStr}${tracks.length} 首歌曲`;
-  $("pl-hero-desc").textContent = pl.description || "点击右上角「编辑」可完善歌单名称、封面与简介";
+  const createdStr = pl.created_at ? uiText("{0} 创建 · ", pl.created_at) : "";
+  $("pl-hero-sub").textContent = uiText("{0}{1} 首歌曲", createdStr, tracks.length);
+  $("pl-hero-desc").textContent = pl.description || uiText("点击右上角「编辑」可完善歌单名称、封面与简介");
   if ($("pl-tab-count")) $("pl-tab-count").textContent = String(tracks.length);
 
   const heroCover = $("pl-hero-cover");
   const customCover = pl.cover || tracks.find((t) => t.cover)?.cover;
   if (customCover) {
-    heroCover.replaceChildren(el("img", { src: customCover, alt: pl.name }));
+    heroCover.replaceChildren(el("img", { src: customCover, alt: playlistName(pl) }));
   } else {
     heroCover.replaceChildren(svgNode(SVG_NOTE));
   }
@@ -166,7 +167,7 @@ function applyPlaylistFilterAndSort() {
     );
   }
   const sortBy = state.plSortBy || $("pl-sort-select")?.value || "default";
-  const cmp = (a, b, key) => (a[key] || "").localeCompare(b[key] || "", "zh-Hans-CN");
+  const cmp = (a, b, key) => (a[key] || "").localeCompare(b[key] || "", document.documentElement.lang);
   if (sortBy === "title_asc") list.sort((a, b) => cmp(a, b, "title"));
   else if (sortBy === "title_desc") list.sort((a, b) => cmp(b, a, "title"));
   else if (sortBy === "artist_asc") list.sort((a, b) => cmp(a, b, "artist"));
@@ -228,7 +229,7 @@ document.querySelectorAll(".th-sort").forEach((btn) => {
 });
 
 $("btn-new-playlist").addEventListener("click", async () => {
-  const name = await openInputDialog("新建播放列表", "", "例如：深夜循环、车载精选");
+  const name = await openInputDialog(uiText("新建播放列表"), "", uiText("例如：深夜循环、车载精选"));
   if (!name) return;
   const today = new Date().toISOString().slice(0, 10);
   const pl = { id: `pl_${Date.now()}`, name, created_at: today, description: "", cover: "", tracks: [] };
@@ -236,7 +237,7 @@ $("btn-new-playlist").addEventListener("click", async () => {
   await apiPost("/api/library", state.library);
   renderSidebarPlaylists();
   openPlaylistView(pl.id);
-  showToast(`已创建播放列表「${pl.name}」`);
+  showToast(uiText("已创建播放列表「{0}」", playlistName(pl)));
 });
 
 $("btn-pl-play-all").addEventListener("click", () => {
@@ -260,7 +261,7 @@ $("btn-save-pl-edit").addEventListener("click", async () => {
   const pl = (state.library.playlists || []).find((p) => p.id === state.activePlaylistId);
   if (!pl) return;
   const newName = $("pl-edit-name").value.trim();
-  if (!newName) return showToast("歌单名称不能为空");
+  if (!newName) return showToast(uiText("歌单名称不能为空"));
   pl.name = newName;
   pl.description = $("pl-edit-desc").value.trim();
   pl.cover = $("pl-edit-cover").value.trim();
@@ -268,7 +269,7 @@ $("btn-save-pl-edit").addEventListener("click", async () => {
   $("playlist-edit-dialog").close();
   renderSidebarPlaylists();
   openPlaylistView(pl.id);
-  showToast("歌单信息已更新");
+  showToast(uiText("歌单信息已更新"));
 });
 
 $("btn-pl-delete").addEventListener("click", async () => {
@@ -278,7 +279,7 @@ $("btn-pl-delete").addEventListener("click", async () => {
   await apiPost("/api/library", state.library);
   renderSidebarPlaylists();
   switchView("local");
-  showToast(`已删除播放列表「${pl.name}」`);
+  showToast(uiText("已删除播放列表「{0}」", playlistName(pl)));
 });
 
 export function openPlaylistPicker(tracksOrTrack) {
@@ -298,10 +299,10 @@ export function openPlaylistPicker(tracksOrTrack) {
         },
       }, [
         el("div", {}, [
-          el("div", { className: "track-name", textContent: pl.name }),
-          el("div", { className: "track-artist", textContent: `${(pl.tracks || []).length} 首歌曲` }),
+          el("div", { className: "track-name", textContent: playlistName(pl) }),
+          el("div", { className: "track-artist", textContent: uiText("{0} 首歌曲", (pl.tracks || []).length) }),
         ]),
-        el("span", { className: "btn btn-ghost btn-sm", textContent: "添加" }),
+        el("span", { className: "btn btn-ghost btn-sm", textContent: uiText("添加") }),
       ])
     )
   );
@@ -323,23 +324,28 @@ async function addTracksToPlaylist(plId, tracks) {
   if (added > 0) {
     await apiPost("/api/library", state.library);
     renderSidebarPlaylists();
-    showToast(`已添加 ${added} 首曲目到「${pl.name}」`);
+    showToast(uiText("已添加 {0} 首曲目到「{1}」", added, playlistName(pl)));
   } else {
-    showToast(`「${pl.name}」中已包含所选曲目`);
+    showToast(uiText("「{0}」中已包含所选曲目", playlistName(pl)));
   }
 }
 
 $("btn-picker-create-pl").addEventListener("click", async () => {
   const name = $("picker-new-pl-name").value.trim();
-  if (!name) return showToast("请输入播放列表名称");
+  if (!name) return showToast(uiText("请输入播放列表名称"));
   const pl = { id: `pl_${Date.now()}`, name, tracks: [...state.pickerTracks] };
   state.library.playlists = [...(state.library.playlists || []), pl];
   await apiPost("/api/library", state.library);
   renderSidebarPlaylists();
   $("playlist-picker-dialog").close();
-  showToast(`已新建「${name}」并添加 ${state.pickerTracks.length} 首曲目`);
+  showToast(uiText("已新建「{0}」并添加 {1} 首曲目", name, state.pickerTracks.length));
 });
 
 $("btn-add-current-pl").addEventListener("click", () => {
   if (state.currentTrack) openPlaylistPicker(state.currentTrack);
 });
+
+
+function playlistName(pl) {
+  return pl.id === "pl_default" && pl.name === "我喜欢的音乐" ? uiText(pl.name) : pl.name;
+}

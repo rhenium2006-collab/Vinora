@@ -123,29 +123,35 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         task.resume()
     }
 
+    private var useChinese = false
+
+    private func label(_ english: String, _ chinese: String) -> String {
+        useChinese ? chinese : english
+    }
+
     private func setupMenu() {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
         mainMenu.addItem(appMenuItem)
 
         let appMenu = NSMenu()
-        appMenu.addItem(NSMenuItem(title: "关于 Vinora", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""))
+        appMenu.addItem(NSMenuItem(title: self.label("About Vinora", "关于 Vinora"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""))
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(NSMenuItem(title: "隐藏 Vinora", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
+        appMenu.addItem(NSMenuItem(title: self.label("Hide Vinora", "隐藏 Vinora"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(NSMenuItem(title: "退出 Vinora", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appMenu.addItem(NSMenuItem(title: self.label("Quit Vinora", "退出 Vinora"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         appMenuItem.submenu = appMenu
 
         let editMenuItem = NSMenuItem()
         mainMenu.addItem(editMenuItem)
-        let editMenu = NSMenu(title: "编辑")
-        editMenu.addItem(NSMenuItem(title: "撤销", action: Selector(("undo:")), keyEquivalent: "z"))
-        editMenu.addItem(NSMenuItem(title: "重做", action: Selector(("redo:")), keyEquivalent: "Z"))
+        let editMenu = NSMenu(title: self.label("Edit", "编辑"))
+        editMenu.addItem(NSMenuItem(title: self.label("Undo", "撤销"), action: Selector(("undo:")), keyEquivalent: "z"))
+        editMenu.addItem(NSMenuItem(title: self.label("Redo", "重做"), action: Selector(("redo:")), keyEquivalent: "Z"))
         editMenu.addItem(NSMenuItem.separator())
-        editMenu.addItem(NSMenuItem(title: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
-        editMenu.addItem(NSMenuItem(title: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
-        editMenu.addItem(NSMenuItem(title: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
-        editMenu.addItem(NSMenuItem(title: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        editMenu.addItem(NSMenuItem(title: self.label("Cut", "剪切"), action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
+        editMenu.addItem(NSMenuItem(title: self.label("Copy", "拷贝"), action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
+        editMenu.addItem(NSMenuItem(title: self.label("Paste", "粘贴"), action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        editMenu.addItem(NSMenuItem(title: self.label("Select All", "全选"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
         editMenuItem.submenu = editMenu
 
         NSApp.mainMenu = mainMenu
@@ -155,15 +161,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
         let alert = NSAlert()
         alert.messageText = message
-        alert.addButton(withTitle: "好")
+        alert.addButton(withTitle: self.label("OK", "好"))
         alert.beginSheetModal(for: window) { _ in completionHandler() }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         let alert = NSAlert()
         alert.messageText = message
-        alert.addButton(withTitle: "确定")
-        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: self.label("OK", "确定"))
+        alert.addButton(withTitle: self.label("Cancel", "取消"))
         alert.beginSheetModal(for: window) { resp in
             completionHandler(resp == .alertFirstButtonReturn)
         }
@@ -175,8 +181,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
         input.stringValue = defaultText ?? ""
         alert.accessoryView = input
-        alert.addButton(withTitle: "确定")
-        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: self.label("OK", "确定"))
+        alert.addButton(withTitle: self.label("Cancel", "取消"))
         alert.beginSheetModal(for: window) { resp in
             completionHandler(resp == .alertFirstButtonReturn ? input.stringValue : nil)
         }
@@ -186,6 +192,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let dict = message.body as? [String: Any],
               let action = dict["action"] as? String else { return }
+
+        if action == "setLanguage" {
+            useChinese = dict["language"] as? String == "zh-CN"
+            setupMenu()
+            return
+        }
 
         if action == "startDrag" {
             DispatchQueue.main.async {
@@ -223,7 +235,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 panel.canChooseFiles = false
                 panel.canChooseDirectories = true
                 panel.allowsMultipleSelection = false
-                panel.prompt = "选择音乐文件夹"
+                panel.prompt = self.label("Choose Music Folder", "选择音乐文件夹")
                 panel.beginSheetModal(for: self.window) { response in
                     if response == .OK, let url = panel.url {
                         let escaped = url.path
@@ -240,7 +252,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 panel.canChooseDirectories = false
                 panel.allowsMultipleSelection = false
                 panel.allowedContentTypes = [.jpeg, .png, .webP]
-                panel.prompt = "选择封面图片"
+                panel.prompt = self.label("Choose Cover", "选择封面图片")
                 panel.beginSheetModal(for: self.window) { response in
                     if response == .OK, let url = panel.url {
                         let escaped = url.path
@@ -257,7 +269,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 panel.canChooseDirectories = false
                 panel.allowsMultipleSelection = false
                 panel.allowedContentTypes = ["lrc", "txt"].compactMap { UTType(filenameExtension: $0) }
-                panel.prompt = "导入 LRC 歌词"
+                panel.prompt = self.label("Import LRC", "导入 LRC 歌词")
                 panel.beginSheetModal(for: self.window) { response in
                     if response == .OK, let url = panel.url {
                         let escaped = url.path
@@ -276,13 +288,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let title: String
         if platform == "qq" {
             targetURL = "https://y.qq.com"
-            title = "登录 QQ 音乐（登录后点击右上角保存）"
+            title = self.label("Sign in to QQ Music", "登录 QQ 音乐（登录后点击右上角保存）")
         } else if platform == "bilibili" {
             targetURL = "https://passport.bilibili.com/login"
-            title = "登录 Bilibili（登录后点击右上角保存）"
+            title = self.label("Sign in to Bilibili", "登录 Bilibili（登录后点击右上角保存）")
         } else {
             targetURL = "https://music.163.com"
-            title = "登录网易云音乐（登录后点击右上角保存）"
+            title = self.label("Sign in to NetEase Music", "登录网易云音乐（登录后点击右上角保存）")
         }
 
         let lw = NSWindow(
@@ -301,12 +313,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let topBar = NSView(frame: NSRect(x: 0, y: 636, width: 980, height: 44))
         topBar.autoresizingMask = [.width, .minYMargin]
 
-        let hint = NSTextField(labelWithString: "请完成扫码或账号登录，然后点击右侧「保存登录状态」")
+        let hint = NSTextField(labelWithString: self.label("Sign in, then select Save Session.", "请完成扫码或账号登录，然后点击右侧「保存登录状态」"))
         hint.frame = NSRect(x: 16, y: 12, width: 520, height: 20)
         hint.textColor = .secondaryLabelColor
         topBar.addSubview(hint)
 
-        let saveBtn = NSButton(title: "保存登录状态", target: self, action: #selector(syncAndCloseLoginWindow))
+        let saveBtn = NSButton(title: self.label("Save Session", "保存登录状态"), target: self, action: #selector(syncAndCloseLoginWindow))
         saveBtn.bezelStyle = .rounded
         saveBtn.keyEquivalent = "\r"
         saveBtn.frame = NSRect(x: 830, y: 8, width: 134, height: 28)

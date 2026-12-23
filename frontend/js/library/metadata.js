@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
 import { apiGet, apiPost } from "../core/api.js";
@@ -28,7 +29,7 @@ export function setSavedMetaList(list) {
 
 export function saveTrackMetaToLibrary(track, silent = false) {
   if (!track || (!track.album && !track.cover)) {
-    if (!silent) showToast("当前曲目暂无可保存的专辑或封面");
+    if (!silent) showToast(uiText("当前曲目暂无可保存的专辑或封面"));
     return;
   }
   const list = getSavedMetaList();
@@ -37,12 +38,12 @@ export function saveTrackMetaToLibrary(track, silent = false) {
   const key = `${normAlbum}::${normCover || track.id || ""}`;
   const entry = {
     id: key,
-    title: track.title || "未知歌曲",
+    title: track.title || uiText("未知歌曲"),
     artist: track.artist || "",
     album: track.album || "",
     cover: track.cover || "",
     source: track.source || "online",
-    source_label: track.source_label || track.source || "在线来源",
+    source_label: track.source_label || track.source || uiText("在线来源"),
     savedAt: Date.now(),
   };
   const next = [
@@ -58,7 +59,7 @@ export function saveTrackMetaToLibrary(track, silent = false) {
   ];
   setSavedMetaList(next);
   refreshTrackSettings();
-  if (!silent) showToast(`已保存「${entry.album || entry.title}」专辑与封面`);
+  if (!silent) showToast(uiText("已保存「{0}」专辑与封面", entry.album || entry.title));
 }
 
 $("btn-drawer-save-meta-item")?.addEventListener("click", () => {
@@ -79,7 +80,7 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
   dlg.showModal();
 
   const statusEl = $("online-meta-status");
-  if (statusEl) statusEl.textContent = "请选择匹配的歌曲版本：";
+  if (statusEl) statusEl.textContent = uiText("请选择匹配的歌曲版本：");
 
   const applyCandidate = async (cand, mode = "cover", triggerBtn = null) => {
     const withCover = mode === "cover" || mode === "both";
@@ -87,9 +88,9 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
     const origLabel = triggerBtn ? triggerBtn.textContent : "";
     if (triggerBtn) {
       triggerBtn.disabled = true;
-      triggerBtn.textContent = "处理中...";
+      triggerBtn.textContent = uiText("处理中...");
     }
-    if (statusEl) statusEl.textContent = withLyrics ? `正在拉取「${cand.title}」的歌词...` : `正在应用「${cand.title}」的专辑与封面...`;
+    if (statusEl) statusEl.textContent = withLyrics ? uiText("正在拉取「{0}」的歌词...", cand.title) : uiText("正在应用「{0}」的专辑与封面...", cand.title);
 
     let fetchedLrc = "";
     let fetchedTlyric = "";
@@ -109,7 +110,7 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
           triggerBtn.disabled = false;
           triggerBtn.textContent = origLabel;
         }
-        if (statusEl) statusEl.textContent = `「${cand.title}」暂无可用歌词，请换一条结果尝试`;
+        if (statusEl) statusEl.textContent = uiText("「{0}」暂无可用歌词，请换一条结果尝试", cand.title);
         if (!withCover) return;
       }
     }
@@ -119,7 +120,7 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
       saveOnlineTrackLyricsToLibrary({ ...cand }, fetchedLrc);
     }
 
-    const modeLabel = mode === "both" ? "专辑封面与歌词" : mode === "lyrics" ? "歌词" : "专辑与封面";
+    const modeLabel = mode === "both" ? uiText("专辑封面与歌词") : mode === "lyrics" ? uiText("歌词") : uiText("专辑与封面");
 
     if (opts.intoEditor) {
       if (withCover && cand.album && $("edit-album")) $("edit-album").value = cand.album;
@@ -134,7 +135,7 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
       }
       if (withLyrics && fetchedLrc && $("edit-lrc")) $("edit-lrc").value = fetchedLrc;
       dlg.close();
-      showToast(`已填入「${cand.title}」的${modeLabel}`);
+      showToast(uiText("已填入「{0}」的{1}", cand.title, modeLabel));
       return;
     }
 
@@ -157,7 +158,7 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
           cover_url: withCover ? (cand.cover || "") : "",
           lrc: withLyrics && fetchedLrc ? fetchedLrc : (state.rawLrc || ""),
         });
-        if (!res.ok) throw new Error(res.error || "保存失败");
+        if (!res.ok) throw new Error(res.error || uiText("保存失败"));
         savedCoverFromApi = res.cover || "";
       }
 
@@ -176,33 +177,33 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
         syncNowPlayingTrackUI(track);
         if (withLyrics && fetchedLrc) {
           saveTrackLyricOffset(track.id, 0);
-          applyLyricsToPlayer(fetchedLrc, fetchedTlyric, cand.source_label || cand.source || "在线歌词");
+          applyLyricsToPlayer(fetchedLrc, fetchedTlyric, uiText(cand.source_label) || cand.source || uiText("在线歌词"));
         }
         saveLastPlaybackSession();
       }
       if (track.source === "local") loadLocalTracks();
       refreshTrackSettings();
       dlg.close();
-      showToast(`已应用「${cand.title}」的${modeLabel}`);
+      showToast(uiText("已应用「{0}」的{1}", cand.title, modeLabel));
     } catch (err) {
       if (triggerBtn) {
         triggerBtn.disabled = false;
         triggerBtn.textContent = origLabel;
       }
-      if (statusEl) statusEl.textContent = `应用失败: ${err.message}`;
-      showToast(`应用失败: ${err.message}`);
+      if (statusEl) statusEl.textContent = uiText("应用失败: {0}", err.message);
+      showToast(uiText("应用失败: {0}", err.message));
     }
   };
 
   const runSearch = async () => {
     const q = inp.value.trim();
     if (!q) return;
-    listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: "正在多平台搜索匹配歌曲..." }));
+    listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: uiText("正在多平台搜索匹配歌曲...") }));
     try {
       const res = await apiGet(`/api/search?q=${encodeURIComponent(q)}&sources=qq,netease,apple&limit=15`);
       const items = res?.tracks?.length ? res.tracks : res?.similar || [];
       if (!items.length) {
-        listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: "未找到匹配歌曲，请修改关键词重试" }));
+        listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: uiText("未找到匹配歌曲，请修改关键词重试") }));
         return;
       }
       listEl.replaceChildren(
@@ -210,26 +211,26 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
           el("div", { className: "lrc-export-local-item" }, [
             cand.cover ? el("img", { className: "saved-meta-thumb", src: cand.cover, alt: cand.title || "" }) : null,
             el("div", { style: "min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;" }, [
-              el("div", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `${cand.title || "未知歌曲"} - ${cand.artist || "未知歌手"}` }),
-              el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `专辑：${cand.album || "-"} · ${cand.source_label || cand.source || ""}` }),
+              el("div", { style: "font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: `${cand.title || uiText("未知歌曲")} - ${cand.artist || uiText("未知歌手")}` }),
+              el("div", { className: "muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", textContent: uiText("专辑：{0} · {1}", cand.album || "-", uiText(cand.source_label) || cand.source || "") }),
             ]),
             el("div", { className: "btn-row", style: "flex-shrink:0;" }, [
               el("button", {
                 type: "button",
                 className: "btn btn-ghost btn-sm",
-                textContent: "用封面",
+                textContent: uiText("用封面"),
                 onClick: (ev) => applyCandidate(cand, "cover", ev.currentTarget),
               }),
               el("button", {
                 type: "button",
                 className: "btn btn-ghost btn-sm",
-                textContent: "用歌词",
+                textContent: uiText("用歌词"),
                 onClick: (ev) => applyCandidate(cand, "lyrics", ev.currentTarget),
               }),
               el("button", {
                 type: "button",
                 className: "btn btn-primary btn-sm",
-                textContent: "封面+歌词",
+                textContent: uiText("封面+歌词"),
                 onClick: (ev) => applyCandidate(cand, "both", ev.currentTarget),
               }),
             ]),
@@ -237,7 +238,7 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
         )
       );
     } catch (err) {
-      listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: `搜索失败: ${err.message}` }));
+      listEl.replaceChildren(el("div", { className: "muted", style: "padding:14px;font-size:12px;", textContent: uiText("搜索失败: {0}", err.message) }));
     }
   };
 

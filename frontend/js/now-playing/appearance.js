@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { changeMotion } from "../lyrics/motion.js";
 import { state, $ } from "../core/state.js";
 import { openInputDialog, el, showToast } from "../core/ui.js";
@@ -294,7 +295,7 @@ function renderUserPresets(activeId = null) {
     ...userPresets.map((up) => {
       const del = el("span", {
         className: "user-preset-del",
-        title: "删除预设",
+        title: uiText("删除预设"),
         textContent: "×",
         onClick: (e) => {
           e.stopPropagation();
@@ -318,13 +319,13 @@ function renderUserPresets(activeId = null) {
 }
 
 $("btn-np-save-preset")?.addEventListener("click", async () => {
-  const name = await openInputDialog("保存自定义视觉预设", "", "例如：我的极光配置");
+  const name = await openInputDialog(uiText("保存自定义视觉预设"), "", uiText("例如：我的极光配置"));
   if (!name) return;
   const preset = { id: `up_${Date.now()}`, name, cfg: { ...styleCfg } };
   userPresets = [preset, ...userPresets.filter((p) => p.name !== name)];
   saveUserPresets();
   renderUserPresets(preset.id);
-  showToast(`已保存预设「${name}」`);
+  showToast(uiText("已保存预设「{0}」", name));
 });
 
 renderUserPresets();

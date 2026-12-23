@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { $ } from "../core/state.js";
 import { showToast } from "../core/ui.js";
 
@@ -122,7 +123,7 @@ import { showToast } from "../core/ui.js";
     if ($("cfg-theme-custom-color")) $("cfg-theme-custom-color").value = accentHex;
     if ($("cfg-bg-custom-color") && bgHex && bgHex.startsWith("#")) $("cfg-bg-custom-color").value = bgHex;
     if ($("cfg-bg-image-status")) {
-      $("cfg-bg-image-status").textContent = hasImg ? (themeCfg.bgImageLabel || "已应用自定义背景照片") : "未设置背景照片";
+      $("cfg-bg-image-status").textContent = hasImg ? (themeCfg.bgImageLabel || uiText("已应用自定义背景照片")) : uiText("未设置背景照片");
     }
     if ($("cfg-bg-blur-range")) $("cfg-bg-blur-range").value = String(themeCfg.bgBlur ?? 20);
     if ($("cfg-bg-blur-val")) $("cfg-bg-blur-val").textContent = `${themeCfg.bgBlur ?? 20}px`;
@@ -138,9 +139,9 @@ import { showToast } from "../core/ui.js";
 
   window.setAppCustomBgImage = (url, label = "") => {
     themeCfg.bgImage = url;
-    themeCfg.bgImageLabel = label ? label.split("/").pop() : "已上传背景照片";
+    themeCfg.bgImageLabel = label ? label.split("/").pop() : uiText("已上传背景照片");
     applyAppTheme();
-    showToast("已更新自定义背景照片");
+    showToast(uiText("已更新自定义背景照片"));
   };
 
   mqLight.addEventListener?.("change", () => {
@@ -203,7 +204,7 @@ import { showToast } from "../core/ui.js";
     themeCfg.bgImage = "";
     themeCfg.bgImageLabel = "";
     applyAppTheme();
-    showToast("已清除自定义背景照片");
+    showToast(uiText("已清除自定义背景照片"));
   });
 
   $("cfg-bg-blur-range")?.addEventListener("input", (e) => {

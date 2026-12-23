@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { state, audio, $ } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
 import { apiGet } from "../core/api.js";
@@ -92,7 +93,7 @@ function updateGains(initial) {
   smooth(preampNode.gain, level, level < preampNode.gain.value ? .003 : .035);
   eqFilters.forEach((f, i) => smooth(f.gain, state.eqEnabled ? state.eqGains[i] : 0, .012));
   $("eq-headroom").textContent = compensation
-    ? "防削波补偿 −" + compensation.toFixed(1) + " dB · 实际前级 " + db.toFixed(1) + " dB"
+    ? uiText("防削波补偿 −") + compensation.toFixed(1) + uiText(" dB · 实际前级 ") + db.toFixed(1) + " dB"
     : "";
 }
 
@@ -195,7 +196,7 @@ function renderEQBands() {
   const preampCol = el("div", { className: "eq-band eq-band-preamp" }, [
     preDbText,
     el("div", { className: "eq-slider-wrap" }, [preSlider]),
-    el("div", { className: "eq-freq", textContent: "前级" }),
+    el("div", { className: "eq-freq", textContent: uiText("前级") }),
   ]);
 
   const bandCols = EQ_FREQS.map((freq, idx) => {
@@ -231,7 +232,7 @@ function renderEQBands() {
 $("eq-enabled").addEventListener("change", (e) => {
   state.eqEnabled = e.target.checked;
   applyAudioDSP();
-  showToast(state.eqEnabled ? "已启用 10 段 DSP 均衡器" : "已切换为直通模式 (Bypass)");
+  showToast(state.eqEnabled ? uiText("已启用 10 段 DSP 均衡器") : uiText("已切换为直通模式 (Bypass)"));
 });
 
 $("eq-preset").addEventListener("change", (e) => {
@@ -271,35 +272,35 @@ export async function refreshDecoderPanel() {
   try {
     const caps = await apiGet("/api/decoder/status");
     $("decoder-engine-caps").textContent =
-      `CoreAudio (afconvert): ${caps.afconvert ? "可用 ✓" : "不可用"} · ` +
-      `afinfo 探针: ${caps.afinfo ? "可用 ✓" : "不可用"} · ` +
-      `Web Audio 10段 DSP: ${caps.webaudio_eq ? "已就绪 ✓" : "不可用"}`;
+      `CoreAudio (afconvert): ${caps.afconvert ? uiText("可用 ✓") : uiText("不可用")} · ` +
+      uiText("afinfo 探针: {0} · ", caps.afinfo ? uiText("可用 ✓") : uiText("不可用")) +
+      uiText("Web Audio 10段 DSP: {0}", caps.webaudio_eq ? uiText("已就绪 ✓") : uiText("不可用"));
   } catch {}
   if (state.decoderInfo) {
     const d = state.decoderInfo;
     $("decoder-track-details").textContent =
-      `编码格式：${d.codec || d.format} · 采样率：${(d.sample_rate / 1000).toFixed(1)} kHz · ` +
-      `位深：${d.bit_depth}-bit · 声道：${d.channels}ch · 码率：${d.bitrate_kbps} kbps · ` +
-      `大小：${d.size_mb} MB · 解码引擎：${d.decoder_engine}`;
+      uiText("编码格式：{0} · 采样率：{1} kHz · ", d.codec || d.format, (d.sample_rate / 1000).toFixed(1)) +
+      uiText("位深：{0}-bit · 声道：{1}ch · 码率：{2} kbps · ", d.bit_depth, d.channels, d.bitrate_kbps) +
+      uiText("大小：{0} MB · 解码引擎：{1}", d.size_mb, d.decoder_engine);
   } else if (state.currentTrack) {
     $("decoder-track-details").textContent =
-      `当前播放：${state.currentTrack.title} (${state.currentTrack.source_label || state.currentTrack.source}) · WebKit 流媒体解码`;
+      uiText("当前播放：{0} ({1}) · WebKit 流媒体解码", state.currentTrack.title, uiText(state.currentTrack.source_label) || state.currentTrack.source);
   } else {
-    $("decoder-track-details").textContent = "尚未播放本地音轨";
+    $("decoder-track-details").textContent = uiText("尚未播放本地音轨");
   }
 }
 
 $("btn-decoder-pill")?.addEventListener("click", () => {
   if (state.decoderInfo) {
     const d = state.decoderInfo;
-    showToast(`解码：${d.codec || d.format} · ${(d.sample_rate / 1000).toFixed(1)}kHz · ${d.bit_depth}-bit · ${d.decoder_engine}`, 3200);
+    showToast(uiText("解码：{0} · {1}kHz · {2}-bit · {3}", d.codec || d.format, (d.sample_rate / 1000).toFixed(1), d.bit_depth, d.decoder_engine), 3200);
   } else if (state.currentTrack) {
-    showToast(`在线流媒体：${state.currentTrack.source_label || state.currentTrack.source} · WebKit 音频解码`);
+    showToast(uiText("在线流媒体：{0} · WebKit 音频解码", uiText(state.currentTrack.source_label) || state.currentTrack.source));
   } else {
-    showToast("尚未播放音频，可在右上角「设置 → 解码与均衡器」中配置 DSP");
+    showToast(uiText("尚未播放音频，可在右上角「设置 → 解码与均衡器」中配置 DSP"));
   }
 });
 $("cfg-force-coreaudio").addEventListener("change", (e) => {
   state.forceCoreAudio = e.target.checked;
-  showToast(state.forceCoreAudio ? "已开启 CoreAudio 无损软解兼容模式" : "已切换为原生直通解码");
+  showToast(state.forceCoreAudio ? uiText("已开启 CoreAudio 无损软解兼容模式") : uiText("已切换为原生直通解码"));
 });

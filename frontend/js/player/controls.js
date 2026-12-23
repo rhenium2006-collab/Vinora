@@ -1,3 +1,4 @@
+import { uiText } from "../core/i18n.js";
 import { state, audio, $, reducedMotion } from "../core/state.js";
 import {
   SVG_PLAY,
@@ -14,7 +15,7 @@ import { syncNpRangePct } from "../now-playing/controls.js";
 
 export function setPlayBtnState(isPlaying) {
   document.body.classList.toggle("audio-playing", isPlaying);
-  $("btn-play").setAttribute("aria-label", isPlaying ? "暂停" : "播放");
+  $("btn-play").setAttribute("aria-label", isPlaying ? uiText("暂停") : uiText("播放"));
   $("btn-play").innerHTML = isPlaying ? SVG_PAUSE : SVG_PLAY;
   if ($("btn-np-play")) {
     $("btn-np-play").innerHTML = isPlaying
@@ -81,10 +82,10 @@ export function refreshTitleMarquees() {
 }
 
 export function syncPlayModeUI() {
-  const names = { list: "列表循环", single: "单曲循环", shuffle: "随机播放" };
+  const names = { list: uiText("列表循环"), single: uiText("单曲循环"), shuffle: uiText("随机播放") };
   const icons = { list: SVG_MODE_LIST, single: SVG_MODE_SINGLE, shuffle: SVG_MODE_SHUFFLE };
   const icon = icons[state.playMode] || SVG_MODE_LIST;
-  const title = `播放模式：${names[state.playMode]}`;
+  const title = uiText("播放模式：{0}", names[state.playMode]);
   const isActive = state.playMode !== "list";
 
   if ($("btn-mode")) {
@@ -101,11 +102,11 @@ export function syncPlayModeUI() {
 
 $("btn-mode").addEventListener("click", () => {
   const modes = ["list", "single", "shuffle"];
-  const names = { list: "列表循环", single: "单曲循环", shuffle: "随机播放" };
+  const names = { list: uiText("列表循环"), single: uiText("单曲循环"), shuffle: uiText("随机播放") };
   const next = modes[(modes.indexOf(state.playMode) + 1) % modes.length];
   state.playMode = next;
   syncPlayModeUI();
-  showToast(`播放模式：${names[next]}`);
+  showToast(uiText("播放模式：{0}", names[next]));
 });
 
 audio.addEventListener("waiting", () => {
@@ -154,11 +155,11 @@ audio.addEventListener("error", () => {
   if (!audio.src || !state.currentTrack) return;
   setPlayLoadingState(false);
   setPlayBtnState(false);
-  $("btn-decoder-pill").textContent = "音源不可用";
+  $("btn-decoder-pill").textContent = uiText("音源不可用");
   if (getTrackVideoUrl(state.currentTrack)) {
-    showToast("该曲目音频流暂不可用，可点击「看视频」在浏览器打开");
+    showToast(uiText("该曲目音频流暂不可用，可点击「看视频」在浏览器打开"));
   } else {
-    showToast(state.currentTrack.source === "local" ? "无法播放，请检查文件是否存在或重新扫描" : "音源暂不可用，请尝试其他平台");
+    showToast(state.currentTrack.source === "local" ? uiText("无法播放，请检查文件是否存在或重新扫描") : uiText("音源暂不可用，请尝试其他平台"));
   }
 });
 
