@@ -1,0 +1,356 @@
+import Cocoa
+import WebKit
+import UniformTypeIdentifiers
+
+class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
+    var window: NSWindow!
+    var webView: WKWebView!
+    var loginWindow: NSWindow?
+    var loginWebView: WKWebView?
+    var loginPlatform: String = ""
+    var serverProcess: Process?
+    let port: Int = 18765
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if let iconPath = Bundle.main.path(forResource: "AppIcon", ofType: "icns"),
+           let iconImg = NSImage(contentsOfFile: iconPath) {
+            NSApp.applicationIconImage = iconImg
+        }
+        startBackendServer()
+        setupMenu()
+        setupWindow()
+        loadAppWithRetry(attemptsLeft: 20)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if let proc = serverProcess, proc.isRunning {
+            proc.terminate()
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        return true
+    }
+
+    private func resolveProjectRoot() -> String {
+        if let resPath = Bundle.main.resourcePath {
+            let bundledBackend = (resPath as NSString).appendingPathComponent("backend/server.py")
+            if FileManager.default.fileExists(atPath: bundledBackend) {
+                return resPath
+            }
+        }
+        return ProcessInfo.processInfo.environment["VINORA_PROJECT_ROOT"]
+            ?? FileManager.default.currentDirectoryPath
+    }
+
+    private func startBackendServer() {
+        let root = resolveProjectRoot()
+        let serverScript = (root as NSString).appendingPathComponent("backend/server.py")
+        guard FileManager.default.fileExists(atPath: serverScript) else { return }
+
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        proc.arguments = ["-B", serverScript]
+        proc.currentDirectoryURL = URL(fileURLWithPath: root)
+
+        var env = ProcessInfo.processInfo.environment
+        env["PORT"] = String(port)
+        env["PYTHONUNBUFFERED"] = "1"
+        proc.environment = env
+
+        proc.standardOutput = FileHandle.nullDevice
+        proc.standardError = FileHandle.nullDevice
+
+        do {
+            try proc.run()
+            self.serverProcess = proc
+        } catch {
+            NSLog("Failed to start Vinora backend: \(error)")
+        }
+    }
+
+    private func setupWindow() {
+        let frame = NSRect(x: 0, y: 0, width: 1420, height: 900)
+        window = NSWindow(
+            contentRect: frame,
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Vinora"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.backgroundColor = NSColor(calibratedRed: 0.043, green: 0.051, blue: 0.075, alpha: 1.0)
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.minSize = NSSize(width: 1080, height: 700)
+        window.center()
+        window.setFrameAutosaveName("VinoraMainWindow")
+
+        let config = WKWebViewConfiguration()
+        config.userContentController.add(self, name: "omniNative")
+        config.mediaTypesRequiringUserActionForPlayback = []
+
+        webView = WKWebView(frame: frame, configuration: config)
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.setValue(false, forKey: "drawsBackground")
+        webView.autoresizingMask = [.width, .height]
+
+        window.contentView = webView
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func loadAppWithRetry(attemptsLeft: Int) {
+        guard let url = URL(string: "http://127.0.0.1:\(port)/api/health") else { return }
+        let task = URLSession.shared.dataTask(with: url) { [weak self] data, response, _ in
+            guard let self = self else { return }
+            if let http = response as? HTTPURLResponse, http.statusCode == 200,
+               let data = data, let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               info["service"] as? String == "Vinora" {
+                DispatchQueue.main.async {
+                    if let appUrl = URL(string: "http://127.0.0.1:\(self.port)/") {
+                        self.webView.load(URLRequest(url: appUrl))
+                    }
+                }
+            } else if attemptsLeft > 0 {
+                DispatchQueue.global().asyncAfter(deadline: .now() + 0.25) {
+                    self.loadAppWithRetry(attemptsLeft: attemptsLeft - 1)
+                }
+            }
+        }
+        task.resume()
+    }
+
+    private func setupMenu() {
+        let mainMenu = NSMenu()
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+
+        let appMenu = NSMenu()
+        appMenu.addItem(NSMenuItem(title: "关于 Vinora", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""))
+        appMenu.addItem(NSMenuItem.separator())
+        appMenu.addItem(NSMenuItem(title: "隐藏 Vinora", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
+        appMenu.addItem(NSMenuItem.separator())
+        appMenu.addItem(NSMenuItem(title: "退出 Vinora", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appMenuItem.submenu = appMenu
+
+        let editMenuItem = NSMenuItem()
+        mainMenu.addItem(editMenuItem)
+        let editMenu = NSMenu(title: "编辑")
+        editMenu.addItem(NSMenuItem(title: "撤销", action: Selector(("undo:")), keyEquivalent: "z"))
+        editMenu.addItem(NSMenuItem(title: "重做", action: Selector(("redo:")), keyEquivalent: "Z"))
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(NSMenuItem(title: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
+        editMenu.addItem(NSMenuItem(title: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
+        editMenu.addItem(NSMenuItem(title: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        editMenu.addItem(NSMenuItem(title: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        editMenuItem.submenu = editMenu
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    // MARK: - WKUIDelegate (Support alert / confirm / prompt if ever called)
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.addButton(withTitle: "好")
+        alert.beginSheetModal(for: window) { _ in completionHandler() }
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.addButton(withTitle: "确定")
+        alert.addButton(withTitle: "取消")
+        alert.beginSheetModal(for: window) { resp in
+            completionHandler(resp == .alertFirstButtonReturn)
+        }
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        let alert = NSAlert()
+        alert.messageText = prompt
+        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        input.stringValue = defaultText ?? ""
+        alert.accessoryView = input
+        alert.addButton(withTitle: "确定")
+        alert.addButton(withTitle: "取消")
+        alert.beginSheetModal(for: window) { resp in
+            completionHandler(resp == .alertFirstButtonReturn ? input.stringValue : nil)
+        }
+    }
+
+    // MARK: - Native Bridge (Drag Window + Finder Pickers)
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let dict = message.body as? [String: Any],
+              let action = dict["action"] as? String else { return }
+
+        if action == "startDrag" {
+            DispatchQueue.main.async {
+                if let event = NSApp.currentEvent {
+                    self.window.performDrag(with: event)
+                }
+            }
+            return
+        }
+
+        if action == "toggleFullscreen" {
+            DispatchQueue.main.async {
+                self.window.toggleFullScreen(nil)
+            }
+            return
+        }
+
+        if action == "openUrl", let urlStr = dict["url"] as? String, let url = URL(string: urlStr) {
+            DispatchQueue.main.async {
+                NSWorkspace.shared.open(url)
+            }
+            return
+        }
+
+        if action == "loginPlatform", let platform = dict["platform"] as? String {
+            DispatchQueue.main.async {
+                self.openLoginWindow(platform: platform)
+            }
+            return
+        }
+
+        if action == "pickFolder" {
+            DispatchQueue.main.async {
+                let panel = NSOpenPanel()
+                panel.canChooseFiles = false
+                panel.canChooseDirectories = true
+                panel.allowsMultipleSelection = false
+                panel.prompt = "选择音乐文件夹"
+                panel.beginSheetModal(for: self.window) { response in
+                    if response == .OK, let url = panel.url {
+                        let escaped = url.path
+                            .replacingOccurrences(of: "\\", with: "\\\\")
+                            .replacingOccurrences(of: "\"", with: "\\\"")
+                        self.webView.evaluateJavaScript("window.onNativeFolderPicked && window.onNativeFolderPicked(\"\(escaped)\");")
+                    }
+                }
+            }
+        } else if action == "pickImage" {
+            DispatchQueue.main.async {
+                let panel = NSOpenPanel()
+                panel.canChooseFiles = true
+                panel.canChooseDirectories = false
+                panel.allowsMultipleSelection = false
+                panel.allowedContentTypes = [.jpeg, .png, .webP]
+                panel.prompt = "选择封面图片"
+                panel.beginSheetModal(for: self.window) { response in
+                    if response == .OK, let url = panel.url {
+                        let escaped = url.path
+                            .replacingOccurrences(of: "\\", with: "\\\\")
+                            .replacingOccurrences(of: "\"", with: "\\\"")
+                        self.webView.evaluateJavaScript("window.onNativeImagePicked && window.onNativeImagePicked(\"\(escaped)\");")
+                    }
+                }
+            }
+        } else if action == "pickLrcFile" {
+            DispatchQueue.main.async {
+                let panel = NSOpenPanel()
+                panel.canChooseFiles = true
+                panel.canChooseDirectories = false
+                panel.allowsMultipleSelection = false
+                panel.allowedContentTypes = ["lrc", "txt"].compactMap { UTType(filenameExtension: $0) }
+                panel.prompt = "导入 LRC 歌词"
+                panel.beginSheetModal(for: self.window) { response in
+                    if response == .OK, let url = panel.url {
+                        let escaped = url.path
+                            .replacingOccurrences(of: "\\", with: "\\\\")
+                            .replacingOccurrences(of: "\"", with: "\\\"")
+                        self.webView.evaluateJavaScript("window.onNativeLrcPicked && window.onNativeLrcPicked(\"\(escaped)\");")
+                    }
+                }
+            }
+        }
+    }
+
+    private func openLoginWindow(platform: String) {
+        self.loginPlatform = platform
+        let targetURL: String
+        let title: String
+        if platform == "qq" {
+            targetURL = "https://y.qq.com"
+            title = "登录 QQ 音乐（登录后点击右上角保存）"
+        } else if platform == "bilibili" {
+            targetURL = "https://passport.bilibili.com/login"
+            title = "登录 Bilibili（登录后点击右上角保存）"
+        } else {
+            targetURL = "https://music.163.com"
+            title = "登录网易云音乐（登录后点击右上角保存）"
+        }
+
+        let lw = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 980, height: 680),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        lw.title = title
+        lw.center()
+        lw.isReleasedWhenClosed = false
+
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 980, height: 680))
+        container.autoresizingMask = [.width, .height]
+
+        let topBar = NSView(frame: NSRect(x: 0, y: 636, width: 980, height: 44))
+        topBar.autoresizingMask = [.width, .minYMargin]
+
+        let hint = NSTextField(labelWithString: "请完成扫码或账号登录，然后点击右侧「保存登录状态」")
+        hint.frame = NSRect(x: 16, y: 12, width: 520, height: 20)
+        hint.textColor = .secondaryLabelColor
+        topBar.addSubview(hint)
+
+        let saveBtn = NSButton(title: "保存登录状态", target: self, action: #selector(syncAndCloseLoginWindow))
+        saveBtn.bezelStyle = .rounded
+        saveBtn.keyEquivalent = "\r"
+        saveBtn.frame = NSRect(x: 830, y: 8, width: 134, height: 28)
+        saveBtn.autoresizingMask = [.minXMargin]
+        topBar.addSubview(saveBtn)
+
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = WKWebsiteDataStore.default()
+        let lwb = WKWebView(frame: NSRect(x: 0, y: 0, width: 980, height: 636), configuration: cfg)
+        lwb.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        lwb.autoresizingMask = [.width, .height]
+        if let url = URL(string: targetURL) {
+            lwb.load(URLRequest(url: url))
+        }
+
+        container.addSubview(lwb)
+        container.addSubview(topBar)
+        lw.contentView = container
+        self.loginWindow = lw
+        self.loginWebView = lwb
+        lw.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func syncAndCloseLoginWindow() {
+        let platform = self.loginPlatform
+        let domainKey = (platform == "qq") ? "qq.com" : (platform == "bilibili" ? "bilibili.com" : "163.com")
+        WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+            let matched = cookies.filter { $0.domain.contains(domainKey) }
+            let cookieStr = matched.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+            let escaped = cookieStr
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+            DispatchQueue.main.async {
+                self.webView.evaluateJavaScript("window.onNativePlatformLogin && window.onNativePlatformLogin(\"\(platform)\", \"\(escaped)\");")
+                self.loginWindow?.close()
+                self.loginWindow = nil
+                self.loginWebView = nil
+            }
+        }
+    }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.regular)
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()

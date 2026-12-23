@@ -1,0 +1,200 @@
+/* Track Row Right-Click Context Menu */
+.track-context-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 168px;
+  padding: 5px;
+  border-radius: 6px;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: #fafafa;
+  font-size: 13px;
+  backdrop-filter: blur(14px);
+}
+html[data-ink="dark"] .track-context-menu {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(9, 9, 11, 0.16);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+  color: #09090b;
+}
+.track-context-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.track-context-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+html[data-ink="dark"] .track-context-item:hover {
+  background: rgba(9, 9, 11, 0.07);
+}
+.track-context-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+
+/* Lyrics Timing Offset Bar & Export Modal */
+.lyric-offset-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.lyrics-drawer:not(.collapsed) {
+  min-width: 400px;
+}
+.lrc-offset-group .btn-sm {
+  padding: 4px 8px;
+}
+.lyrics-drawer .tab-group .tab,
+.np-queue-col .tab-group .tab {
+  white-space: nowrap;
+}
+.lrc-offset-group,
+.lrc-size-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+.lrc-offset-reset-btn {
+  width: 64px;
+  min-width: 64px;
+  padding-left: 4px;
+  padding-right: 4px;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  border-radius: 999px !important;
+  border: 1px dashed var(--border-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+}
+html[data-ink="dark"] .lrc-offset-reset-btn {
+  background: rgba(9, 9, 11, 0.05);
+}
+.now-playing-overlay .lrc-offset-reset-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #d4d4d8;
+}
+.lrc-offset-reset-btn.is-modified {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.now-playing-overlay .lrc-offset-reset-btn.is-modified {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+  color: #ffffff;
+}
+.np-lyrics-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.np-offset-bar {
+  margin-bottom: 0;
+}
+.lrc-export-local-list {
+  max-height: 170px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+}
+.lrc-export-local-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.lrc-export-local-item:last-child {
+  border-bottom: 0;
+}
+.lrc-export-local-item:hover {
+  background: var(--bg-card-hover);
+}
+.lrc-export-local-item.active {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.saved-lyrics-picker {
+  margin-bottom: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+}
+html[data-ink="dark"] .saved-lyrics-picker {
+  background: rgba(9, 9, 11, 0.03);
+}
+.drawer-ts-section {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+}
+#drawer-track-settings {
+  overflow-y: auto;
+}
+.drawer-ts-local-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.drawer-ts-local-editor.hidden {
+  display: none;
+}
+.drawer-ts-cover-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.drawer-ts-cover-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 4px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  flex-shrink: 0;
+}
+.drawer-ts-section:last-child {
+  border-bottom: 0;
+}
+.drawer-ts-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

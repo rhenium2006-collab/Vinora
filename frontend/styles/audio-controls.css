@@ -1,0 +1,172 @@
+/* Skeuomorphic Tactile Hardware Faders & Machined Control Bevels */
+.play-btn,
+.np-play-btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 14px rgba(0, 0, 0, 0.36);
+}
+.np-seek-vol-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+}
+@container (min-width: 620px) {
+  .np-vol-meter-wrap {
+    position: absolute;
+    left: calc(100% + 18px);
+    top: -5px;
+    margin-top: 0;
+  }
+}
+.np-seek-controls-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.np-seek-controls-col .np-progress-wrap {
+  width: 100%;
+}
+.np-vol-meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+  margin-top: -5px;
+}
+.np-vol-mute-btn {
+  background: none;
+  border: 0;
+  padding: 2px;
+  color: rgba(255, 255, 255, 0.78);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.np-vol-mute-btn:hover { color: #fff; }
+.np-vol-mute-btn.is-muted { color: rgba(248, 113, 113, 0.92); }
+.np-vol-bars-box {
+  position: relative;
+  width: 58px;
+  height: 16px;
+  display: flex;
+  align-items: flex-end;
+  cursor: pointer;
+  touch-action: none;
+}
+.np-vol-bars {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2px;
+  pointer-events: none;
+}
+.np-vol-bars span {
+  flex: 1;
+  height: var(--h, 50%);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transform-origin: bottom center;
+  transform: scaleY(var(--beat, 1));
+  transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+.np-vol-bars span.is-on {
+  background: var(--np-accent-grad, var(--np-accent, #38bdf8));
+  box-shadow: 0 0 6px var(--np-accent, rgba(56, 189, 248, 0.55));
+}
+.np-vol-needle {
+  position: absolute;
+  left: var(--pct, 85%);
+  bottom: -1px;
+  width: 2px;
+  height: 18px;
+  margin-left: -1px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 6px var(--np-accent, #38bdf8), 0 0 2px #fff;
+  pointer-events: none;
+  opacity: 0.88;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.np-vol-bars-box:hover .np-vol-needle {
+  transform: scaleY(1.12);
+  opacity: 1;
+}
+#np-volume-bar {
+  position: absolute;
+  inset: -4px 0;
+  width: 100%;
+  height: calc(100% + 8px);
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.np-vol-pct {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.72);
+  width: 36px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.np-progress-wrap input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background-color: transparent;
+  background-image: var(--np-accent-grad, linear-gradient(90deg, #38bdf8, #38bdf8)), linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16));
+  background-size: var(--pct, 0%) 100%, 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.np-progress-wrap input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e2e8f0 62%, #94a3b8 100%);
+  border: 1.5px solid var(--np-accent, #38bdf8);
+  box-shadow: 0 0 8px var(--np-accent, rgba(56, 189, 248, 0.5)), 0 2px 5px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.queue-remove-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  border-radius: 4px;
+  opacity: 0.45;
+  flex-shrink: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+.candidate-item:hover .queue-remove-btn,
+.queue-remove-btn:hover {
+  opacity: 1;
+}
+.queue-remove-btn:hover {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+.saved-meta-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  flex-shrink: 0;
+}

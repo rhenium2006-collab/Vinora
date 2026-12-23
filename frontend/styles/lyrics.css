@@ -1,0 +1,84 @@
+/* Fullscreen Lyrics Animations, Alignment, Blur & Spacing */
+.np-lyrics-scroll.align-left .np-lyric-line { text-align: left; transform-origin: left center; }
+.np-lyrics-scroll.align-center .np-lyric-line { text-align: center; transform-origin: center center; }
+.np-lyrics-scroll.align-right .np-lyric-line { text-align: right; transform-origin: right center; }
+
+.np-lyrics-scroll.gap-compact { gap: 10px; }
+.np-lyrics-scroll.gap-normal { gap: 18px; }
+.np-lyrics-scroll.gap-loose { gap: 28px; }
+
+.np-lyrics-scroll.blur-on .np-lyric-line:not(.active) {
+  filter: blur(1.2px);
+  opacity: 0.38;
+}
+.np-lyrics-scroll.blur-on .np-lyric-line:not(.active):hover {
+  filter: blur(0);
+  opacity: 0.85;
+}
+
+.np-lyrics-scroll.anim-scale .np-lyric-line.active {
+  transform: scale(1.12);
+}
+
+.np-lyrics-scroll.anim-float .np-lyric-line.active {
+  transform: translateY(-4px) scale(1.06);
+  text-shadow: 0 8px 22px rgba(0, 0, 0, 0.38), 0 0 20px rgba(255, 255, 255, 0.26);
+}
+
+@keyframes npLyricGlowPulse {
+  0%, 100% { text-shadow: 0 0 10px rgba(56, 189, 248, 0.35); }
+  50%      { text-shadow: 0 0 22px rgba(56, 189, 248, 0.72), 0 0 36px rgba(255, 255, 255, 0.25); }
+}
+.np-lyrics-scroll.anim-glow .np-lyric-line.active {
+  animation: npLyricGlowPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes npLyricSpring {
+  0%   { transform: translateY(6px) scale(0.97); opacity: 0.65; }
+  65%  { transform: translateY(-2px) scale(1.03); opacity: 1; }
+  100% { transform: translateY(0) scale(1.01); opacity: 1; }
+}
+.np-lyrics-scroll.anim-spring .np-lyric-line.active {
+  animation: npLyricSpring 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.np-lyrics-scroll.anim-none .np-lyric-line,
+.np-lyrics-scroll.anim-none .np-lyric-line.active {
+  transition: none;
+  animation: none;
+  transform: none;
+}
+
+.np-track-settings-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px 12px;
+  overflow: hidden;
+}
+.np-track-settings-pane.hidden,
+.np-visual-settings-pane.hidden {
+  display: none;
+}
+.np-visual-settings-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  user-select: none;
+}
+.np-cover-box.mode-vinyl .np-disc-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(226, 232, 240, 0.28) 0deg 1.4deg, transparent 1.4deg 6deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 94%, #000 94.5% 98.5%, transparent 99%);
+  mask-image: radial-gradient(circle, transparent 0 94%, #000 94.5% 98.5%, transparent 99%);
+  pointer-events: none;
+}

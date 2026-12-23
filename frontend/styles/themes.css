@@ -1,0 +1,295 @@
+/* ==========================================================================
+   Swiss Paper Light Theme (html[data-theme="light"])
+   ========================================================================== */
+html[data-theme="light"] {
+  --bg: #ffffff;
+  --bg-elev: #f4f4f5;
+  --bg-card: transparent;
+  --bg-card-hover: rgba(9, 9, 11, 0.04);
+  --border: rgba(9, 9, 11, 0.09);
+  --border-strong: rgba(9, 9, 11, 0.18);
+  --text: #09090b;
+  --muted: #71717a;
+}
+
+html[data-theme="light"] body {
+  background: #ffffff;
+  color: #09090b;
+}
+
+html[data-theme="light"] .sidebar,
+html[data-theme="light"] .topbar,
+html[data-theme="light"] .player-bar,
+html[data-theme="light"] .lyrics-drawer {
+  background: #fafafa;
+}
+
+html[data-theme="light"] .brand-icon {
+  background: linear-gradient(160deg, var(--accent-dark, #0284c7) 0%, var(--accent-deep, #075985) 100%);
+  color: #ffffff;
+}
+
+html[data-ink="dark"] .nav-item:hover,
+html[data-ink="dark"] .track-row:hover,
+html[data-ink="dark"] .icon-btn:hover,
+html[data-ink="dark"] .sys-nav-item:hover {
+  background: rgba(9, 9, 11, 0.045);
+  color: #09090b;
+}
+
+html[data-ink="dark"] .nav-item.active,
+html[data-ink="dark"] .sys-nav-item.active {
+  background: rgba(9, 9, 11, 0.065);
+  color: #09090b;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+html[data-ink="dark"] .track-row.playing {
+  background: var(--accent-soft);
+}
+
+html[data-ink="dark"] .search-bar input,
+html[data-ink="dark"] input[type="text"],
+html[data-ink="dark"] input[type="password"],
+html[data-ink="dark"] input[type="search"],
+html[data-ink="dark"] select,
+html[data-ink="dark"] textarea {
+  background: rgba(255, 255, 255, 0.78);
+  color: #09090b;
+  border-color: var(--border-strong);
+}
+
+html[data-ink="dark"] .btn-primary,
+html[data-ink="dark"] .chip.active {
+  background: linear-gradient(135deg, var(--accent-tint-top, rgba(2, 132, 199, 0.18)) 0%, var(--accent-tint-bot, rgba(2, 132, 199, 0.08)) 100%);
+  color: #09090b;
+  border-color: var(--accent-border, rgba(2, 132, 199, 0.48));
+  box-shadow: none;
+}
+
+html[data-ink="dark"] .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+html[data-ink="dark"] .play-btn {
+  background: transparent;
+  color: #09090b;
+  border-color: rgba(9, 9, 11, 0.35);
+}
+
+html[data-ink="dark"] .play-btn:hover {
+  background: rgba(9, 9, 11, 0.06);
+  border-color: #09090b;
+}
+
+html[data-ink="dark"] .btn-ghost:hover,
+html[data-ink="dark"] .chip:hover:not(.active) {
+  background: rgba(9, 9, 11, 0.05);
+  color: #09090b;
+}
+
+html[data-ink="dark"] .tab-group {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+html[data-ink="dark"] .tab.active {
+  background: #ffffff;
+  color: #09090b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+html[data-ink="dark"] .modal-card {
+  background: #ffffff;
+  color: #09090b;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
+}
+
+html[data-ink="dark"] .toast {
+  background: #09090b;
+  color: #fafafa;
+}
+
+html[data-ink="dark"] .badge-local { background: rgba(240, 249, 255, 0.92); color: #075985; border-color: rgba(2, 132, 199, 0.55); font-weight: 600; }
+html[data-ink="dark"] .badge-qq { background: rgba(240, 253, 244, 0.92); color: #166534; border-color: rgba(22, 163, 74, 0.55); font-weight: 600; }
+html[data-ink="dark"] .badge-netease { background: rgba(254, 242, 242, 0.92); color: #991b1b; border-color: rgba(220, 38, 38, 0.55); font-weight: 600; }
+html[data-ink="dark"] .badge-bilibili { background: rgba(253, 242, 248, 0.92); color: #9d174d; border-color: rgba(219, 39, 119, 0.55); font-weight: 600; }
+html[data-ink="dark"] .badge-youtube { background: rgba(254, 242, 242, 0.92); color: #991b1b; border-color: rgba(220, 38, 38, 0.55); font-weight: 600; }
+html[data-ink="dark"] .badge-apple { background: rgba(255, 241, 242, 0.92); color: #9f1239; border-color: rgba(225, 29, 72, 0.55); font-weight: 600; }
+html[data-ink="dark"] .badge-spotify { background: rgba(240, 253, 244, 0.92); color: #166534; border-color: rgba(22, 163, 74, 0.55); font-weight: 600; }
+html[data-ink="dark"] .badge-cloud { background: rgba(245, 243, 255, 0.92); color: #5b21b6; border-color: rgba(109, 40, 217, 0.55); font-weight: 600; }
+
+html.has-custom-bg[data-ink="light"] .badge-local { background: rgba(8, 47, 73, 0.78); color: #bae6fd; border-color: rgba(56, 189, 248, 0.55); }
+html.has-custom-bg[data-ink="light"] .badge-qq { background: rgba(5, 46, 22, 0.78); color: #86efac; border-color: rgba(74, 222, 128, 0.55); }
+html.has-custom-bg[data-ink="light"] .badge-netease { background: rgba(69, 10, 10, 0.78); color: #fca5a5; border-color: rgba(248, 113, 113, 0.55); }
+html.has-custom-bg[data-ink="light"] .badge-bilibili { background: rgba(80, 7, 36, 0.78); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.55); }
+html.has-custom-bg[data-ink="light"] .badge-youtube { background: rgba(69, 10, 10, 0.78); color: #fca5a5; border-color: rgba(248, 113, 113, 0.55); }
+html.has-custom-bg[data-ink="light"] .badge-apple { background: rgba(76, 5, 25, 0.78); color: #fda4af; border-color: rgba(251, 113, 133, 0.55); }
+html.has-custom-bg[data-ink="light"] .badge-spotify { background: rgba(5, 46, 22, 0.78); color: #86efac; border-color: rgba(74, 222, 128, 0.55); }
+html.has-custom-bg[data-ink="light"] .badge-cloud { background: rgba(46, 16, 101, 0.78); color: #ddd6fe; border-color: rgba(167, 139, 250, 0.55); }
+
+/* Keep Fullscreen Now Playing cinematic dark even in Light Mode or dark-ink overlays */
+html[data-theme="light"] .now-playing-overlay,
+html[data-ink="dark"] .now-playing-overlay {
+  --text: #fafafa;
+  --muted: #a1a1aa;
+  --border: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.28);
+  color: #fafafa;
+}
+
+html[data-theme="light"] .now-playing-overlay .chip.active,
+html[data-ink="dark"] .now-playing-overlay .chip.active,
+html[data-theme="light"] .now-playing-overlay .btn-primary,
+html[data-ink="dark"] .now-playing-overlay .btn-primary {
+  color: #fafafa;
+  background: linear-gradient(135deg, var(--accent-tint-top, rgba(56, 189, 248, 0.28)) 0%, var(--accent-tint-bot, rgba(56, 189, 248, 0.14)) 100%);
+  border-color: var(--accent-border, rgba(56, 189, 248, 0.55));
+}
+
+html[data-theme="light"] .now-playing-overlay .btn-ghost:hover,
+html[data-theme="light"] .now-playing-overlay .chip:hover:not(.active),
+html[data-ink="dark"] .now-playing-overlay .btn-ghost:hover,
+html[data-ink="dark"] .now-playing-overlay .chip:hover:not(.active),
+html[data-ink="dark"] .now-playing-overlay .icon-btn:hover,
+html[data-ink="dark"] .now-playing-overlay .np-play-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fafafa;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+html[data-ink="dark"] .now-playing-overlay .icon-btn.mode-active {
+  filter: brightness(1.55);
+}
+
+html[data-ink="dark"] .now-playing-overlay .tab-group {
+  background: rgba(17, 17, 20, 0.85);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-ink="dark"] .now-playing-overlay .tab {
+  color: #d4d4d8;
+}
+
+html[data-ink="dark"] .now-playing-overlay .tab.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fafafa;
+  box-shadow: none;
+}
+
+html[data-ink="dark"] .now-playing-overlay input[type="text"],
+html[data-ink="dark"] .now-playing-overlay input[type="search"] {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fafafa;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Custom App Background Photo & Frosted Glass Controls */
+.app-bg-layer {
+  position: fixed;
+  inset: -32px;
+  z-index: 0;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+  filter: blur(var(--app-bg-blur, 20px)) saturate(var(--app-bg-sat, 1.1));
+  opacity: 0;
+  transition: filter 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.app-shell,
+.player-bar {
+  position: relative;
+  z-index: 1;
+}
+
+html.has-custom-bg-color[data-theme="dark"] {
+  --text: #fafafa;
+  --muted: #b4b4be;
+  --border: rgba(255, 255, 255, 0.15);
+  --border-strong: rgba(255, 255, 255, 0.28);
+}
+
+html.has-custom-bg-color body,
+html.has-custom-bg-color .sidebar,
+html.has-custom-bg-color .topbar,
+html.has-custom-bg-color .player-bar,
+html.has-custom-bg-color .lyrics-drawer {
+  background: var(--bg);
+}
+
+html.has-custom-bg .app-bg-layer {
+  opacity: 1;
+}
+
+html.has-custom-bg[data-theme="dark"] .app-bg-layer {
+  filter: blur(var(--app-bg-blur, 20px)) saturate(var(--app-bg-sat, 1.1)) brightness(0.78);
+}
+
+html.has-custom-bg[data-theme="light"] .app-bg-layer {
+  filter: blur(var(--app-bg-blur, 20px)) saturate(var(--app-bg-sat, 1.1)) brightness(1.04);
+}
+
+/* Smooth theme & accent transitions */
+body,
+.sidebar,
+.topbar,
+.player-bar,
+.lyrics-drawer,
+.main-column,
+.modal-card {
+  transition: background 0.35s ease, background-color 0.35s ease, color 0.28s ease, border-color 0.28s ease;
+}
+
+.btn,
+.chip,
+.tab {
+  transition: background 0.22s ease, background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+
+html.has-custom-bg {
+  --surface-rgb: 9, 9, 11;
+}
+
+html[data-theme="light"].has-custom-bg {
+  --surface-rgb: 255, 255, 255;
+}
+
+html.has-custom-bg body {
+  background: transparent;
+}
+
+html.has-custom-bg[data-theme="dark"] {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Single authoritative ink/border contrast layer */
+html[data-ink="dark"],
+html.has-custom-bg[data-ink="dark"] {
+  --text: #09090b;
+  --muted: #3f3f46;
+  --border: rgba(9, 9, 11, 0.16);
+  --border-strong: rgba(9, 9, 11, 0.32);
+  color: #09090b;
+  text-shadow: none;
+}
+
+html[data-ink="light"],
+html.has-custom-bg[data-ink="light"] {
+  --text: #ffffff;
+  --muted: #e4e4e7;
+  --border: rgba(255, 255, 255, 0.22);
+  --border-strong: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+}
+
+html.has-custom-bg .sidebar,
+html.has-custom-bg .topbar,
+html.has-custom-bg .player-bar,
+html.has-custom-bg .lyrics-drawer {
+  background: rgba(var(--surface-rgb), var(--app-bg-dim, 0.72));
+  backdrop-filter: blur(10px);
+}
+
+html.has-custom-bg .main-column {
+  background: rgba(var(--surface-rgb), calc(var(--app-bg-dim, 0.72) * 0.85));
+}

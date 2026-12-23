@@ -1,0 +1,294 @@
+/* Shared component overrides, loaded before theme and desktop refinements. */
+
+.content-area {
+  padding: 28px 36px 40px;
+}
+
+.view-header {
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.view-header h1,
+.pl-title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 0 0 4px;
+}
+
+.search-bar input,
+input[type="text"],
+input[type="password"],
+input[type="search"],
+select,
+textarea {
+  background: #111114;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 7px 11px;
+  font-size: 13px;
+  transition: border-color 0.12s;
+}
+
+.search-bar input:focus,
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--text);
+}
+
+/* Buttons & Chips: crisp 4px radius, high contrast, zero gradients */
+.btn {
+  border-radius: 4px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+  background-image: none;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-tint-top, rgba(56, 189, 248, 0.24)) 0%, var(--accent-tint-bot, rgba(56, 189, 248, 0.12)) 100%);
+  color: var(--text);
+  border: 1px solid var(--accent-border, rgba(56, 189, 248, 0.52));
+  box-shadow: none;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, var(--accent-tint-top, rgba(56, 189, 248, 0.32)) 0%, var(--accent-tint-bot, rgba(56, 189, 248, 0.18)) 100%);
+  border-color: var(--accent);
+  filter: none;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--text);
+}
+
+.icon-btn {
+  border-radius: 4px;
+}
+
+.chip {
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.chip.active {
+  background: linear-gradient(135deg, var(--accent-tint-top, rgba(56, 189, 248, 0.24)) 0%, var(--accent-tint-bot, rgba(56, 189, 248, 0.12)) 100%);
+  color: var(--text);
+  border-color: var(--accent-border, rgba(56, 189, 248, 0.52));
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.chip:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+.tab-group {
+  border-radius: 4px;
+  padding: 2px;
+  background: #111114;
+  border: 1px solid var(--border);
+}
+
+.tab {
+  border-radius: 3px;
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.tab.active {
+  background: #27272a;
+  color: #fafafa;
+}
+
+.pl-tab.active {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.playlist-nav-item {
+  border-radius: 4px;
+  padding: 7px 10px;
+}
+
+/* De-carded Track List: hairline rows + tabular numbers */
+.track-list {
+  gap: 0;
+}
+
+.track-list-header {
+  padding: 8px 8px;
+  border-bottom: 1px solid var(--border-strong);
+  margin-bottom: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.track-row {
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 8px;
+}
+
+.track-row:hover {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: transparent;
+  border-bottom-color: var(--border);
+}
+
+.track-row.playing {
+  background: rgba(56, 189, 248, 0.06);
+  border-color: transparent;
+  border-bottom-color: var(--border);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.track-thumb,
+.track-thumb-btn {
+  border-radius: 4px;
+}
+
+.time-text {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.vip-pill,
+.pop-pill {
+  border-radius: 3px;
+}
+
+/* Filter bars and shared panels */
+.filter-sort-bar,
+.card,
+.batch-bar {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.filter-sort-bar {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.card {
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+}
+
+.pl-cover,
+.player-cover {
+  border-radius: 4px;
+}
+
+/* Solid Crisp Bottom Player Bar & Right Drawer (no blur/glow) */
+.player-bar {
+  background: #09090b;
+  border-top: 1px solid var(--border-strong);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.lyrics-drawer {
+  background: #09090b;
+  border-left: 1px solid var(--border);
+  backdrop-filter: none;
+}
+
+.play-btn,
+.np-play-btn {
+  background: transparent;
+  color: var(--text);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: none;
+}
+
+.play-btn:hover,
+.np-play-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--text);
+}
+
+/* Modals, Popovers & Toast: crisp 6px max radius, no glow */
+.modal-card {
+  background: #111114;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  backdrop-filter: none;
+}
+
+.np-queue-col {
+  background: rgba(255, 255, 255, 0.055);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  min-width: 392px;
+}
+
+.np-cover-box:not(.mode-vinyl):not(.mode-cd) {
+  border-radius: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.toast {
+  background: #18181b;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* System Settings Swiss Cleanliness */
+.sys-nav-item { border-radius: 4px; }
+.sys-nav-item.active {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.sys-pane-icon {
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.sys-group {
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+}
+.sys-row {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 4px;
+}
+
+/* Accent-aware interactive elements */
+input[type="range"] {
+  accent-color: var(--accent);
+}
+.icon-btn.mode-active {
+  color: var(--accent);
+}

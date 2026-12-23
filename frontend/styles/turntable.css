@@ -1,0 +1,270 @@
+/* 3D Perspective Tilt for CD/Vinyl inside Star-Ring Galaxy Matrix */
+.now-playing-overlay.disc-surround-front .np-spectrum-canvas {
+  z-index: 3;
+}
+.now-playing-overlay.disc-surround-front .np-left-bottom,
+.now-playing-overlay.disc-surround-front .np-resizer,
+.now-playing-overlay.disc-surround-front .np-lyrics-col,
+.now-playing-overlay.disc-surround-front .np-queue-col {
+  position: relative;
+  z-index: 4;
+}
+
+.np-cover-box.galaxy-tilt {
+  transform: perspective(900px) rotateX(64deg) scale(1.04);
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.14), rgba(30, 41, 59, 0.65) 55%, rgba(9, 12, 18, 0.95) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 14px 0 #141923,
+    0 24px 0 #0b0e14,
+    0 42px 64px rgba(0, 0, 0, 0.9);
+  transform: translateZ(-18px);
+  pointer-events: none;
+}
+.np-cover-box.galaxy-tilt .np-disc-wrap {
+  box-shadow:
+    0 7px 0 #262c3a,
+    0 14px 0 #181c26,
+    0 21px 0 #0d1017,
+    0 34px 58px rgba(0, 0, 0, 0.88),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.2) !important;
+}
+.np-cover-box.galaxy-tilt .np-disc-hole {
+  transform: translateZ(6px);
+  box-shadow:
+    0 3px 0 #64748b,
+    0 6px 0 #334155,
+    0 10px 16px rgba(0, 0, 0, 0.78) !important;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .np-vinyl-pedestal {
+  display: block;
+  top: calc(14% - 8px);
+  right: calc(4% + 15.3px);
+  transform-origin: 50% 90%;
+  transform: translateZ(-6px) rotateX(-64deg);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.78));
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .np-vinyl-arm {
+  top: 14%;
+  right: 4%;
+  transform: translateZ(20px) rotate(-42deg) rotateX(-3.5deg) scale(1.22);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt.is-playing .np-vinyl-arm {
+  transform: translateZ(20px) rotate(-6deg) rotateX(-3.5deg) scale(1.22);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .np-vinyl-arm .arm-shadow {
+  transform: translateZ(-16px) translate(2px, 6px);
+  filter: blur(4px);
+  opacity: 0.75;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .np-vinyl-arm .arm-top {
+  display: none;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .np-vinyl-arm .arm-3d {
+  display: block;
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .np-vinyl-arm .arm-3d * {
+  transform-style: preserve-3d;
+  box-sizing: border-box;
+}
+/* Solid 3D Counterweight */
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-weight {
+  position: absolute;
+  left: 71px;
+  top: 2px;
+  width: 13px;
+  height: 17px;
+  transform-origin: 50% 50%;
+  transform: rotate(13deg);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-weight .face {
+  position: absolute;
+  border-radius: 4px;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-weight .face.top {
+  inset: 0;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #334155 0%, #e2e8f0 38%, #94a3b8 68%, #1e293b 100%);
+  border: 0.5px solid rgba(255, 255, 255, 0.25);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-weight .face.front {
+  left: 0; right: 0; bottom: 0; height: 7px;
+  transform-origin: bottom;
+  transform: rotateX(90deg);
+  background: linear-gradient(180deg, #334155, #0f172a);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-weight .face.side-r {
+  top: 0; bottom: 0; right: 0; width: 7px;
+  transform-origin: right;
+  transform: rotateY(-90deg);
+  background: #0f172a;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-weight .face.side-l {
+  top: 0; bottom: 0; left: 0; width: 7px;
+  transform-origin: left;
+  transform: rotateY(90deg);
+  background: #475569;
+}
+/* Solid 3D Gimbal Hub sitting flush on pedestal */
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-gimbal {
+  position: absolute;
+  left: 65.7px;
+  top: 19px;
+  width: 18px;
+  height: 18px;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-gimbal .gimbal-top {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #f8fafc 0%, #94a3b8 42%, #334155 78%, #0f172a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 0 0 4px rgba(15, 23, 42, 0.45);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-gimbal .gimbal-skirt {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 9px;
+  height: 8px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(90deg, #0f172a 0%, #64748b 35%, #cbd5e1 55%, #1e293b 100%);
+  transform-origin: top center;
+  transform: rotateX(-90deg);
+}
+/* Solid 3D Arm Beams */
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-beam {
+  position: absolute;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-beam.beam-1 {
+  left: 72.5px;
+  top: 28px;
+  width: 4.5px;
+  height: 134px;
+  transform-origin: 50% 0%;
+  transform: rotate(13.15deg);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-beam.beam-2 {
+  left: 42px;
+  top: 156.6px;
+  width: 4.2px;
+  height: 23px;
+  transform-origin: 50% 0%;
+  transform: rotate(34.4deg);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-beam .face {
+  position: absolute;
+  border-radius: 999px;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-beam .face.top {
+  inset: 0;
+  background: linear-gradient(90deg, #475569 0%, #f8fafc 42%, #cbd5e1 72%, #334155 100%);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-beam .face.side-r {
+  top: 0; bottom: 0; right: 0; width: 3.5px;
+  transform-origin: right;
+  transform: rotateY(-90deg);
+  background: #1e293b;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-beam .face.side-l {
+  top: 0; bottom: 0; left: 0; width: 3.5px;
+  transform-origin: left;
+  transform: rotateY(90deg);
+  background: #64748b;
+}
+/* Solid 3D Headshell + Cartridge */
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-headshell {
+  position: absolute;
+  left: 24.2px;
+  top: 174.6px;
+  width: 14px;
+  height: 22px;
+  transform-origin: 50% 0%;
+  transform: rotate(32deg);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-headshell .face {
+  position: absolute;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-headshell .face.top {
+  inset: 0;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #475569 0%, #1e293b 50%, #090d16 100%);
+  border: 0.7px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 5px;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-stylus-led-dot {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: #64748b;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt.is-playing .arm-stylus-led-dot {
+  background: #38bdf8;
+  box-shadow: 0 0 6px #38bdf8;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-headshell .face.front {
+  left: 0; right: 0; bottom: 0; height: 4.5px;
+  transform-origin: bottom;
+  transform: rotateX(90deg);
+  background: linear-gradient(180deg, #334155, #090d16);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-headshell .face.side-r {
+  top: 0; bottom: 0; right: 0; width: 4.5px;
+  transform-origin: right;
+  transform: rotateY(-90deg);
+  background: #0f172a;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-headshell .face.side-l {
+  top: 0; bottom: 0; left: 0; width: 4.5px;
+  transform-origin: left;
+  transform: rotateY(90deg);
+  background: #475569;
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-lift {
+  position: absolute;
+  right: -6px;
+  top: 7px;
+  width: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: #cbd5e1;
+  transform: rotate(18deg);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-cartridge {
+  position: absolute;
+  left: 4px;
+  bottom: 2px;
+  width: 6px;
+  height: 5px;
+  background: #475569;
+  transform: translateZ(-2.5px);
+}
+.np-cover-box.mode-vinyl.galaxy-tilt .arm-3d-cartridge .cart-tip {
+  position: absolute;
+  left: 2.2px;
+  bottom: 0;
+  width: 1.6px;
+  height: 4px;
+  background: linear-gradient(180deg, #e2e8f0, #38bdf8);
+  transform-origin: 50% 0%;
+  transform: rotateX(-64deg);
+}
+.np-cover-box:not(.galaxy-tilt) {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.3s ease, box-shadow 0.3s ease;
+}

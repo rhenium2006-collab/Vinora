@@ -1,0 +1,12 @@
+/* Buffering / Loading Indicator on Play Buttons */
+@keyframes omniSpin {
+  to { transform: rotate(360deg); }
+}
+.play-btn.is-loading svg,
+.np-play-btn.is-loading svg {
+  animation: omniSpin 0.85s linear infinite;
+}
+.play-btn.is-loading,
+.np-play-btn.is-loading {
+  border-color: var(--accent) !important;
+}
