@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.1
+
+### Lyrics
+
+- Preview search results by title, artist and source before importing lyrics. Canceling a search keeps the current lyrics in place.
+- Fine-tune timing for each song, compare the original and adjusted timestamps, and replay a line to check the result. Vinora remembers the offset for each track.
+- Improved matching for Bilibili titles that include an English song name. Translation now hides lines that repeat the original.
+- Moved the lyric source to the Track panel and simplified the lyric effects menu to four choices.
+
+### Player and startup
+
+- A spinning vinyl record now appears while the Mac app starts. The home screen opens while the local library loads.
+- Fixed the large gap between the spectrum and lyrics when the side panel is open.
+- Made track and visual controls more compact. Settings fields now follow the background theme.
+
+### macOS download
+
+Download `Vinora-1.2.1-arm64.dmg` and drag Vinora into Applications. Requires Apple silicon and macOS 12 or later. The app is ad hoc signed and has not been notarized by Apple.
+
 ## 1.2.0
 
 ### Listening rooms
