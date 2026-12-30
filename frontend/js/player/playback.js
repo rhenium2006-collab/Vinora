@@ -1,3 +1,5 @@
+import { exchangeDisc } from "../now-playing/cd-tray.js";
+import { exchangeTape } from "../now-playing/tape-transfer.js";
 import { bindLabel, artistLabel, uiText } from "../core/i18n.js";
 import { state, audio, $, reducedMotion } from "../core/state.js";
 import { SVG_HEART_EMPTY, SVG_HEART_FULL, svgNode, SOURCE_ICONS } from "../core/icons.js";
@@ -21,6 +23,54 @@ import { lyricScrollTimers, syncActiveLyric, fetchLyricsForTrack } from "../lyri
 import { syncNowPlayingTrackUI, syncNpRangePct } from "../now-playing/controls.js";
 
 // Playback Engine
+function playbackUrl(track) {
+  let playUrl = track.play_url || "";
+  if (track.source === "local" && state.forceCoreAudio) {
+    playUrl += (playUrl.includes("?") ? "&" : "?") + "decode=wav";
+  } else if (playUrl.startsWith("/api/proxy/audio")) {
+    playUrl += `&title=${encodeURIComponent(track.title || "")}&artist=${encodeURIComponent(track.artist || "")}`;
+  }
+
+  return playUrl;
+}
+
+let restoredSource = false;
+function resetDecoder() {
+  restoredSource = false;
+  if (window._pendingMetaHandler) {
+    audio.removeEventListener("loadedmetadata", window._pendingMetaHandler);
+    window._pendingMetaHandler = null;
+  }
+  audio.pause();
+  // A pending pre-metadata seek can survive load() on the same element.
+  if (!audio.readyState && audio.currentTime > 0) audio.currentTime = 0;
+  audio.removeAttribute("src");
+  audio.load();
+}
+
+function prepareOutput() {
+  const overlay = $("now-playing-overlay");
+  const meters = overlay?.dataset.room && !overlay.classList.contains("hidden") && !reducedMotion.matches;
+  ensureAudioGraph(Boolean(meters));
+}
+
+// Set the default playback position before decoding starts. Some media engines
+// need the metadata fallback, which must never seek a replacement source.
+function loadSource(url, seconds) {
+  audio.src = url;
+  if (!(seconds > 0 && Number.isFinite(seconds))) return;
+  const onMeta = () => {
+    if (window._pendingMetaHandler !== onMeta) return;
+    window._pendingMetaHandler = null;
+    const target = seconds < audio.duration ? seconds : 0;
+    if (Math.abs(audio.currentTime - target) > .1 && !audio.seeking) audio.currentTime = target;
+    syncActiveLyric(target, true);
+  };
+  window._pendingMetaHandler = onMeta;
+  audio.addEventListener("loadedmetadata", onMeta, {once:true});
+  try { audio.currentTime = seconds; } catch { /* Retry when metadata arrives. */ }
+}
+
 export async function playFromList(tracks, idx) {
   const track = tracks?.[idx];
   window._expandSeq = (window._expandSeq || 0) + 1;
@@ -62,7 +112,7 @@ export async function playFromList(tracks, idx) {
   playAtIndex(idx);
 }
 
-export async function playAtIndex(idx) {
+export async function playAtIndex(idx, { autoplay = true, tapeDrop = false } = {}) {
   if (idx < 0 || idx >= state.queue.length) return;
   const track = state.queue[idx];
   if (!track?.play_url) {
@@ -70,6 +120,7 @@ export async function playAtIndex(idx) {
     showToast(uiText("该曲目暂无可播放音频流"));
     return;
   }
+  const previous=state.currentTrack, oldIndex=state.currentIndex;
   state.currentIndex = idx;
   state.currentTrack = track;
   state.restoredTime = 0;
@@ -129,26 +180,16 @@ export async function playAtIndex(idx) {
     closeVideoPlayer();
   }
 
-  let playUrl = track.play_url;
-  if (track.source === "local" && state.forceCoreAudio) {
-    playUrl += (playUrl.includes("?") ? "&" : "?") + "decode=wav";
-  } else if (playUrl.startsWith("/api/proxy/audio")) {
-    playUrl += `&title=${encodeURIComponent(track.title || "")}&artist=${encodeURIComponent(track.artist || "")}`;
-  }
-
-  ensureAudioGraph();
+  const playUrl = playbackUrl(track);
+  prepareOutput();
   if (window._bufferWatchdog) {
     clearTimeout(window._bufferWatchdog);
     window._bufferWatchdog = null;
   }
-  if (window._pendingMetaHandler) {
-    audio.removeEventListener("loadedmetadata", window._pendingMetaHandler);
-    window._pendingMetaHandler = null;
-  }
-  audio.pause();
-  audio.removeAttribute("src");
-  audio.load();
-  audio.src = playUrl;
+  resetDecoder();
+  const changing=exchangeDisc(previous,oldIndex,idx,autoplay) || exchangeTape(previous,oldIndex,idx,autoplay,tapeDrop);
+  audio.preload=autoplay?"auto":"metadata";
+  loadSource(playUrl, Number(track.start_time));
   if (track.source !== "local") {
     const expectedId = track.id;
     const clearWatchdog = () => {
@@ -182,21 +223,24 @@ export async function playAtIndex(idx) {
       }
     }, timeoutMs);
   }
-  if (track.start_time && track.start_time > 0) {
-    const targetSec = Number(track.start_time);
-    const onMeta = () => {
-      if (seq !== window._playSeq) return;
-      if (audio.duration && targetSec < audio.duration) {
-        audio.currentTime = targetSec;
-      }
-    };
-    window._pendingMetaHandler = onMeta;
-    audio.addEventListener("loadedmetadata", onMeta, { once: true });
-  }
   bindLabel($("btn-decoder-pill"), "textContent", () => uiText("正在缓冲音源..."));
   syncWatchVideoBtn(track);
 
-  try {
+  if(changing){
+    const proceed=await changing;
+    if(seq!==window._playSeq)return;
+    audio.preload="metadata";
+    if(!proceed){
+      setPlayLoadingState(false);
+      setPlayBtnState(!audio.paused);
+      return;
+    }
+  }
+  if (!autoplay) {
+    setPlayLoadingState(false);
+    setPlayBtnState(false);
+    bindLabel($("btn-decoder-pill"), "textContent", () => uiText(track.source_label) || track.source);
+  } else try {
     await audio.play();
     if (seq !== window._playSeq) return;
     setPlayBtnState(true);
@@ -275,6 +319,7 @@ export function saveLastPlaybackSession(force = true) {
   }
   _lastSessionSaveTs = now;
   try {
+    localStorage.removeItem("omni_last_time");
     localStorage.setItem("omni_last_session", JSON.stringify({
       track: state.currentTrack,
       queue: (state.queue || []).slice(0, 120),
@@ -334,33 +379,21 @@ export function restoreLastPlaybackSession() {
     syncNowPlayingTrackUI(track);
     refreshTitleMarquees();
 
-    let playUrl = track.play_url || "";
-    if (track.source === "local" && state.forceCoreAudio) {
-      playUrl += (playUrl.includes("?") ? "&" : "?") + "decode=wav";
-    } else if (playUrl.startsWith("/api/proxy/audio")) {
-      playUrl += `&title=${encodeURIComponent(track.title || "")}&artist=${encodeURIComponent(track.artist || "")}`;
-    }
-
+    const playUrl = playbackUrl(track);
+    const resume = Number(localStorage.getItem("omni_last_time") ?? saved.currentTime);
+    const start = Number(track.start_time) || 0;
+    const end = Number(track.end_time) || Number(track.duration) || Infinity;
+    state.restoredTime = Number.isFinite(resume) && resume >= start && resume < end ? resume : start;
     if (playUrl) {
-      audio.src = playUrl;
-      const resumeSec = Number(localStorage.getItem("omni_last_time") || saved.currentTime || 0);
-      state.restoredTime = resumeSec;
-      if (resumeSec > 0) {
-        const onMeta = () => {
-          if (audio.duration && resumeSec < audio.duration) {
-            audio.currentTime = resumeSec;
-            syncActiveLyric(resumeSec, true);
-          }
-          audio.removeEventListener("loadedmetadata", onMeta);
-        };
-        audio.addEventListener("loadedmetadata", onMeta);
-      }
+      audio.preload = "metadata";
+      loadSource(playUrl, state.restoredTime);
+      restoredSource = true;
     }
 
-    $("time-current").textContent = formatTime(saved.currentTime || 0);
+    $("time-current").textContent = formatTime(state.restoredTime);
     $("time-total").textContent = formatTime(track.duration || 0);
-    if (track.duration > 0 && saved.currentTime > 0) {
-      $("seek-bar").value = String(Math.min(100, (saved.currentTime / track.duration) * 100));
+    if (track.duration > 0 && state.restoredTime > 0) {
+      $("seek-bar").value = String(Math.min(100, (state.restoredTime / track.duration) * 100));
     }
     setPlayBtnState(false);
     renderQueue();
@@ -376,8 +409,17 @@ $("btn-play").addEventListener("click", () => {
     if (playable.length) return playFromList(playable, 0);
     return showToast(uiText("请先选择一首歌曲"));
   }
-  ensureAudioGraph();
   if (audio.paused) {
+    prepareOutput();
+    audio.preload = "auto";
+    // Do not start playback on the decoder used for startup metadata.
+    // Keep any position selected by the user while the session was paused.
+    if (restoredSource && state.currentTrack) {
+      const position = audio.readyState ? audio.currentTime : state.restoredTime;
+      const url = playbackUrl(state.currentTrack);
+      resetDecoder();
+      loadSource(url, position);
+    }
     if (audio.error && state.currentTrack) {
       playAtIndex(state.currentIndex);
       return;

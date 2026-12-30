@@ -94,9 +94,20 @@ def search_lyrics(title: str, artist: str = "", source: str = "", raw_id: str = 
                 "tlyric": res.get("tlyric", ""),
             })
 
-    # 3. Cross-platform fallback search (skip for video sources like Bilibili/YouTube to avoid false-positive lyrics)
+    # Bilibili's artist field is the uploader, not necessarily the performer.
+    if source == "bilibili":
+        song = re.search(r"《([^《》]+)》", title)
+        if song:
+            title = song.group(1).strip()
+        else:
+            cleaned = re.sub(r"【[^】]*】|\[[^\]]*\]", " ", title)
+            cleaned = re.sub(r"(?i)\b(?:official (?:music )?video|mv|4k|1080p|lyrics?)\b", " ", cleaned)
+            title = " ".join(cleaned.split()).strip(" -|｜") or title
+        artist = ""
+
+    # 3. Cross-platform fallback search
     query = f"{title} {artist}".strip()
-    if query and source not in ("bilibili", "youtube"):
+    if query and source != "youtube":
         def _fetch_netease_by_query():
             songs = netease.search(query, limit=2, cookie=cookies.get("netease", ""))
             out = []

@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/styles/listening-room.css" />
   <link rel="stylesheet" href="/styles/lyric-motion.css" />
   <link rel="stylesheet" href="/styles/room-shell.css" />
+  <link rel="stylesheet" href="/styles/hardware.css" />
 </head>
 <body style="visibility:hidden">
   <div id="app-bg-layer" class="app-bg-layer" aria-hidden="true"></div>
@@ -572,6 +573,20 @@
                       <select id="room-motion-settings" class="motion-select"></select>
                       <button class="btn btn-ghost" id="preview-room" type="button">打开听音室</button>
                     </div>
+                    <div class="room-settings-row">
+                      <label for="room-light-mode">全局光照</label>
+                      <select id="room-light-mode">
+                        <option value="follow">跟随鼠标</option>
+                        <option value="fixed">固定光源</option>
+                        <option value="off">关闭光照</option>
+                      </select>
+                      <div id="light-position" hidden>
+                        <button id="light-map" type="button" aria-label="光源位置" aria-describedby="light-guide"></button>
+                        <div><output id="light-coordinates"></output>
+                          <div class="muted" id="light-guide">点击、拖动或使用方向键移动光源</div>
+                        </div>
+                      </div>
+                    </div>
                     <div id="motion-sample" aria-label="歌词动效预览"><span></span></div>
                   </div>
                   <div class="sys-group">
@@ -1064,6 +1079,7 @@
 
   <!-- Apple Music-style Full-Window Now Playing View -->
   <section id="now-playing-overlay" class="now-playing-overlay hidden" aria-label="全屏播放视图">
+    <div id="room-light" aria-hidden="true"></div>
     <div id="np-backdrop" class="np-backdrop"></div>
     <canvas id="np-spectrum-canvas" class="np-spectrum-canvas" aria-hidden="true"></canvas>
     <div class="np-topbar drag-region">
@@ -1075,13 +1091,43 @@
       <div class="room-options" id="room-options" role="group" aria-label="听音室主题"></div>
       <div class="btn-row">
         <label class="room-select-label">歌词动效<select id="room-motion" class="motion-select"></select></label>
-        <button id="btn-np-toggle-queue" aria-controls="np-queue-col" aria-expanded="false" type="button" class="np-circle-btn" title="收起/展开右侧栏" aria-label="收起/展开右侧栏">
+        <button type="button" class="np-circle-btn" id="deck-settings" aria-label="设备控制与均衡器" title="设备控制与均衡器" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M4 2v4m0 4v8M10 2v10m0 4v2M16 2v5m0 4v7"/><circle cx="4" cy="8" r="2"/><circle cx="10" cy="14" r="2"/><circle cx="16" cy="9" r="2"/></svg>
+        </button>
+        <button id="btn-np-toggle-queue" aria-controls="np-queue-col" aria-expanded="true" type="button" class="np-circle-btn active" title="收起/展开右侧栏" aria-label="收起/展开右侧栏">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         </button>
       </div>
     </div>
 
-    <div id="np-grid" class="np-grid queue-collapsed">
+    <aside id="hardware-panel" hidden>
+      <header><strong>设备控制与均衡器</strong><button id="deck-reset" type="button">重置</button><button id="deck-done" type="button" aria-label="关闭">×</button></header>
+      <div id="deck-bands"></div>
+      <div id="tone-dials"></div>
+      <div class="deck-fields">
+        <label>机身材质<select id="deck-material"><option value="auto">默认</option><option value="walnut">胡桃木</option><option value="ebony">黑檀木</option><option value="alloy">拉丝铝</option><option value="gold">香槟金</option></select></label>
+        <label>磨损程度<select id="deck-wear"><option value="new">全新</option><option value="used">轻微使用</option><option value="aged">复古磨损</option></select></label>
+        <label>灯光颜色<input id="deck-tint" type="color" value="#ffefd8"></label>
+        <label>灯光亮度<input type="range" min="0" max="1.2" step=".05" value=".85" id="deck-brightness"></label>
+        <label>环境反射<input type="range" min="0" max="1.25" step=".05" value=".8" id="deck-reflection"></label>
+        <label>机械按键音<input type="checkbox" id="deck-clicks"></label>
+        <label>自动隐藏控制栏<input type="checkbox" id="deck-immersive"></label>
+        <label>关闭歌词屏<input type="checkbox" id="deck-screen"></label>
+        <label>熄灭指示灯<input type="checkbox" id="deck-dark"></label>
+      </div>
+      <footer><button type="button" id="deck-mini">迷你播放器</button><button type="button" id="deck-power">电源</button></footer>
+    </aside>
+    <div id="deck-tools" class="drag-region">
+      <button type="button" id="deck-rpm">33⅓ RPM</button>
+      <button type="button" id="deck-cd">开合光驱</button>
+      <button type="button" id="cd-lyrics" aria-pressed="false">实时歌词</button>
+      <button type="button" id="deck-night">夜间背光</button>
+      <button type="button" id="deck-expand">恢复窗口</button>
+    </div>
+    <button type="button" id="deck-wake" aria-label="电源">⏻</button>
+    <div id="np-grid" class="np-grid">
+      <div class="speaker speaker-left" aria-hidden="true"><i></i><i></i></div>
+      <div class="speaker speaker-right" aria-hidden="true"><i></i><i></i></div>
       <section class="room-machine" id="room-machine" aria-label="听音室设备" hidden>
         <div class="room-stack">
           <div class="machine-face" id="machine-face"></div>
@@ -1270,6 +1316,7 @@
       <!-- Middle: Unobstructed Spectrum Zone; Right: Resizable Lyrics -->
       <div class="np-spectrum-spacer" aria-hidden="true"></div>
       <div id="np-resizer-1" class="np-resizer" title="拖动调整歌词列宽"></div>
+      <div class="lyric-housing">
       <div class="np-lyrics-col">
         <div id="room-empty"><strong>今天想听什么？</strong>
           <button type="button" class="btn" id="room-search">搜索歌曲、歌手或专辑</button>
@@ -1284,17 +1331,20 @@
         <div id="np-lyrics-scroll" class="np-lyrics-scroll"></div>
       </div>
 
+        <div id="display-controls"><canvas class="signal-meter" width="720" height="48" aria-hidden="true"></canvas></div>
+      </div>
       <!-- Right: Collapsible Playing Queue / Playlist -->
       <aside id="np-queue-col" aria-label="播放列表与设置" class="np-queue-col">
         <div id="np-resizer-2" class="np-resizer" title="拖动调整浮窗宽度"></div>
         <div class="np-queue-header">
           <div class="tab-group">
-            <button type="button" class="tab active" data-np-right-tab="queue">播放列表</button>
-            <button type="button" class="tab" data-np-right-tab="settings">歌曲设置</button>
-            <button type="button" class="tab" data-np-right-tab="visual">视觉设置</button>
+            <button type="button" class="tab active" data-np-right-tab="queue">队列</button>
+            <button type="button" class="tab" data-np-right-tab="settings">曲目</button>
+            <button type="button" class="tab" data-np-right-tab="visual">视觉</button>
           </div>
           <span id="np-queue-count" class="muted">0 首</span>
         </div>
+        <div class="tape-pull">拖入播放</div>
         <div id="np-queue-list" class="np-queue-list"></div>
         <div id="np-track-settings-pane" class="np-track-settings-pane hidden">
           <div class="drawer-ts-section">
@@ -1338,12 +1388,12 @@
         </div>
         <div id="np-visual-settings-pane" class="np-visual-settings-pane hidden" role="region" aria-label="视觉与唱片机自定义">
           <div class="np-style-header">
-            <span>播放页视觉自定义</span>
+            <span>外观</span>
             <button id="btn-np-style-reset" type="button" class="btn btn-ghost btn-sm">恢复默认</button>
           </div>
       <div class="np-style-group">
         <div class="np-style-row">
-          <label>一键氛围预设</label>
+          <label>氛围</label>
           <button id="btn-np-save-preset" type="button" class="btn btn-ghost btn-sm" style="padding:3px 8px;font-size:11px;">+ 保存当前</button>
         </div>
         <div class="np-tint-row" id="np-preset-pills">
@@ -1360,15 +1410,7 @@
         <div class="np-tint-row" id="np-user-presets"></div>
       </div>
       <div class="np-style-group">
-        <label>封面 / 唱片机效果</label>
-        <div class="tab-group" id="np-cover-mode-tabs">
-          <button type="button" class="tab active" data-np-cover="card">封面卡片</button>
-          <button type="button" class="tab" data-np-cover="vinyl">黑胶唱片机</button>
-          <button type="button" class="tab" data-np-cover="cd">CD 光盘</button>
-        </div>
-      </div>
-      <div class="np-style-group">
-        <div class="np-style-row"><span>背景磨砂强弱</span><span id="np-blur-val" class="muted">70px</span></div>
+        <div class="np-style-row"><span>背景模糊</span><span id="np-blur-val" class="muted">70px</span></div>
         <input id="np-blur-range" type="range" min="0" max="120" value="70" />
       </div>
       <div class="np-style-group">
@@ -1387,7 +1429,7 @@
         </div>
       </div>
       <div class="np-style-group">
-        <label>背景可视化频谱</label>
+        <label>频谱</label>
         <div class="np-tint-row" id="np-spec-mode-tabs">
           <button type="button" class="chip" data-np-spec="off">关闭</button>
           <button type="button" class="chip active" data-np-spec="sphere">粒子球</button>
@@ -1422,15 +1464,15 @@
         <input id="np-spec-alpha-range" type="range" min="15" max="95" value="55" />
       </div>
       <div class="np-style-group">
-        <div class="np-style-row"><span>频谱亮度 / 辉光</span><span id="np-spec-glow-val" class="muted">60%</span></div>
+        <div class="np-style-row"><span>辉光</span><span id="np-spec-glow-val" class="muted">60%</span></div>
         <input id="np-spec-glow-range" type="range" min="0" max="100" value="60" />
       </div>
       <div class="np-style-group">
-        <div class="np-style-row"><span>线条 / 粒子粗细</span><span id="np-spec-thick-val" class="muted">1.0x</span></div>
+        <div class="np-style-row"><span>粗细</span><span id="np-spec-thick-val" class="muted">1.0x</span></div>
         <input id="np-spec-thick-range" type="range" min="0.6" max="2.2" step="0.1" value="1" />
       </div>
       <div class="np-style-group">
-        <div class="np-style-row"><span>频谱显示密度</span><span id="np-spec-density-val" class="muted">1.0x</span></div>
+        <div class="np-style-row"><span>密度</span><span id="np-spec-density-val" class="muted">1.0x</span></div>
         <input id="np-spec-density-range" type="range" min="0.5" max="2" step="0.1" value="1" />
       </div>
       <div class="np-style-group">
@@ -1449,7 +1491,7 @@
         <input id="np-spec-pulse-speed-range" type="range" min="0.2" max="3" step="0.1" value="1" />
       </div>
       <div class="np-style-group">
-        <div class="np-style-row"><span>频谱起伏 / 锐度</span><span id="np-spec-contrast-val" class="muted">55%</span></div>
+        <div class="np-style-row"><span>锐度</span><span id="np-spec-contrast-val" class="muted">55%</span></div>
         <input id="np-spec-contrast-range" type="range" min="0" max="100" value="55" />
       </div>
       <div class="np-style-group">
@@ -1491,7 +1533,7 @@
         </div>
       </div>
       <div class="np-style-group">
-        <label>频谱动画种类</label>
+        <label>动画</label>
         <div class="np-tint-row" id="np-anim-type-pills">
           <button type="button" class="chip active" data-np-anim="fluid">流畅阻尼</button>
           <button type="button" class="chip" data-np-anim="elastic">弹性回弹</button>
@@ -1500,7 +1542,7 @@
         </div>
       </div>
       <div class="np-style-group">
-        <div class="np-style-row"><span>频谱动画速度</span><span id="np-anim-speed-val" class="muted">1.0x</span></div>
+        <div class="np-style-row"><span>动画速度</span><span id="np-anim-speed-val" class="muted">1.0x</span></div>
         <input id="np-anim-speed-range" type="range" min="0.3" max="2.5" step="0.1" value="1" />
       </div>
       <label class="np-style-group np-style-switch">

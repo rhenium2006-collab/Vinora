@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ("backend/**/*.py", "frontend/index.html", "frontend/js/**/*.js",
-           "frontend/styles/*.css", "frontend/assets/*.svg")
+           "frontend/styles/*.css", "frontend/assets/*.svg", "frontend/js/vendor/Three-LICENSE.txt")
 SOURCE = RUNTIME + (
     "README.md", "CHANGELOG.md", "macos/requirements.txt", ".env.example", "CONTRIBUTING.md", "LICENSE", "LICENSE.md", "LICENSE.txt",
     ".gitignore", ".editorconfig", "Vinora.command", "frontend/package.json", "config.example.json",

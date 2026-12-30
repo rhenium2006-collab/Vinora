@@ -3,7 +3,7 @@ import { state, audio, $ } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
 import { apiGet } from "../core/api.js";
 
-const EQ_FREQS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+export const EQ_FREQS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const EQ_PRESETS = {
   flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   bass: [6, 5, 4, 2, 0, 0, 0, 0, 1, 2],
@@ -75,7 +75,9 @@ export function ensureAudioGraph(spectrum = false) {
   analyserNode = audioCtx.createAnalyser();
   analyserNode.fftSize = 256;
   analyserNode.smoothingTimeConstant = 0.68;
-  prev.connect(analyserNode);
+  balance = audioCtx.createStereoPanner();
+  prev.connect(balance);
+  balance.connect(analyserNode);
   analyserNode.connect(audioCtx.destination);
 }
 
@@ -101,6 +103,7 @@ function applyAudioDSP() {
   if (!audioCtx) ensureAudioGraph();
   else updateGains(false);
   drawEQCurve();
+  document.dispatchEvent(new Event("vinora-eq-change"));
 }
 
 function drawEQCurve() {
@@ -302,3 +305,24 @@ $("cfg-force-coreaudio").addEventListener("change", (e) => {
   state.forceCoreAudio = e.target.checked;
   showToast(state.forceCoreAudio ? uiText("已开启 CoreAudio 无损软解兼容模式") : uiText("已切换为原生直通解码"));
 });
+
+
+let balance;
+export function setBalance(value) {
+  ensureAudioGraph(true);
+  balance?.pan.setTargetAtTime(value,audioCtx.currentTime,.015);
+}
+
+export function setDeckBand(index,value) {
+  if (!state.eqEnabled) {
+    $("eq-enabled").checked=true;
+    state.eqEnabled=true;
+  }
+  state.eqGains[index]=value;
+  const band=$("eq-bands").children[index+1];
+  if(band){
+    band.querySelector("input").value=value;
+    band.querySelector(".eq-db").textContent=value+" dB";
+  }
+  applyAudioDSP();
+}

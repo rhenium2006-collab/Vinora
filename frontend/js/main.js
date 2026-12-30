@@ -44,7 +44,7 @@ async function init() {
   } catch (e) {
     showToast(uiText("无法读取设置，请检查数据目录和磁盘连接后重试。"));
   }
-  restoreLastPlaybackSession();
+  if (!state.currentTrack) restoreLastPlaybackSession();
   syncNpRangePct($("seek-bar"));
   syncNpRangePct($("volume-bar"));
   loadLocalTracks();

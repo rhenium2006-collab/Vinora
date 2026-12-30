@@ -1,5 +1,6 @@
 /* LRC timing drives the active line, including on pause and seek. */
 #np-lyrics-scroll:has([data-idx]), #lyrics-scroll:has([data-idx]) {
+  position:relative;
   padding-block:var(--lyric-inset,32px);
   overscroll-behavior:contain;
   overflow-anchor:none;
@@ -13,7 +14,8 @@
 #np-lyrics-scroll .np-lyric-line:not(.active) { text-shadow:none; }
 #np-lyrics-scroll .np-lyric-line.active .np-lyric-trans { opacity:.78; }
 [data-motion="none"] :is(.np-lyric-line,.lyric-line) { transition:none!important; transform:none!important; }
-.lyric-words { white-space:pre-wrap; display:inline-block; max-width:100%; }
+.lyric-words { white-space:pre-wrap; display:inline-block; max-width:100%; overflow-wrap:anywhere; }
+.lyric-word { display:inline-block; max-width:100%; }
 #motion-sample { display:grid; place-items:center; min-height:86px; overflow:hidden; border-radius:12px; background:linear-gradient(115deg,#191827,#36304a); color:white; font-size:19px; font-weight:650; }
 #motion-sample>span { display:inline-block; }
 @media (prefers-reduced-motion:no-preference) {
@@ -23,16 +25,16 @@
     background-clip:text; -webkit-background-clip:text; text-shadow:none; 
   }
   #lyrics-scroll .lyric-words[data-motion="gilt"] { --lyric-light:var(--accent-dark); }
-  :is(.lyric-words,#motion-sample>span)[data-motion] > span {
+  :is(.lyric-words,#motion-sample>span)[data-motion] span[style] {
     display:inline-block; white-space:pre;
     animation-duration:1s; animation-play-state:paused; animation-fill-mode:both;
     animation-timing-function:linear;
   }
-  :is(.lyric-words,#motion-sample>span)[data-motion="stardust"] > span[style] {
+  :is(.lyric-words,#motion-sample>span)[data-motion="stardust"] span[style] {
     animation-name:star-gather;
     animation-delay:calc((var(--order) * .52 - var(--phase,0) * 2.8) * 1s);
   }
-  :is(.lyric-words,#motion-sample>span)[data-motion="tide"] > span[style] {
+  :is(.lyric-words,#motion-sample>span)[data-motion="tide"] span[style] {
     animation-name:tide-crest;
     animation-delay:calc((var(--order) * 3 - var(--phase,0) * 4) * 1s);
   }

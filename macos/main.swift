@@ -3,6 +3,7 @@ import WebKit
 import UniformTypeIdentifiers
 
 class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
+    var fullFrame: NSRect?
     var window: NSWindow!
     var webView: WKWebView!
     var loginWindow: NSWindow?
@@ -214,6 +215,26 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             useChinese = dict["language"] as? String == "zh-CN"
             UserDefaults.standard.set(useChinese ? "zh-CN" : "en", forKey: "vinora_language")
             setupMenu()
+            return
+        }
+
+        if action == "miniPlayer", message.frameInfo.isMainFrame,
+           message.frameInfo.securityOrigin.host == "127.0.0.1" {
+            let compact = dict["enabled"] as? Bool == true
+            if compact, fullFrame == nil, !window.styleMask.contains(.fullScreen) {
+                fullFrame = window.frame
+                window.minSize = NSSize(width: 420, height: 340)
+                let size = NSSize(width: 520, height: 448)
+                window.setFrame(NSRect(x: window.frame.maxX - size.width,
+                                       y: window.frame.maxY - size.height,
+                                       width: size.width, height: size.height), display: true, animate: true)
+                window.level = .floating
+            } else if !compact, let previous = fullFrame {
+                window.level = .normal
+                window.minSize = NSSize(width: 1080, height: 700)
+                window.setFrame(previous, display: true, animate: true)
+                fullFrame = nil
+            }
             return
         }
 

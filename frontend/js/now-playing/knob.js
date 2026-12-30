@@ -38,6 +38,9 @@ export function bindKnob(dial) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
+  const restoreFocusRing = () => dial.classList.remove("pointer-focus");
+  input.addEventListener("keydown", restoreFocusRing);
+  input.addEventListener("blur", restoreFocusRing);
   let drag;
   dial.addEventListener("pointerdown", e => {
     if (drag || e.button !== 0 || !e.isPrimary) return;
@@ -47,7 +50,7 @@ export function bindKnob(dial) {
     const turn = startTurn(e.clientX - cx, e.clientY - cy, rect.width / 2, input.valueAsNumber);
     dial.setPointerCapture(e.pointerId);
     drag = { id:e.pointerId, cx, cy, turn };
-    dial.classList.add("turning");
+    dial.classList.add("turning", "pointer-focus");
     input.focus({ preventScroll:true });
   });
   dial.addEventListener("pointermove", e => {

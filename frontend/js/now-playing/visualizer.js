@@ -342,7 +342,7 @@ function renderSpectrumFrame(ts = 0) {
   if (styleCfg.specMode === "sphere") {
     // 3D breathing particle sphere + glowing outer wave contours (surrounds CD/Vinyl when disc mode is active)
     const bassKick = Math.pow(bassAvg, 1.15);
-    const isDiscMode = styleCfg.coverMode === "cd" || styleCfg.coverMode === "vinyl";
+    const isDiscMode = coverBox.classList.contains("orbit-art");
     const discRect = isDiscMode ? coverBox.getBoundingClientRect() : null;
     const surroundDisc = Boolean(discRect && discRect.width >= 80);
     const sCx = surroundDisc ? (discRect.left + discRect.width * 0.5) : cx;
@@ -434,7 +434,7 @@ function renderSpectrumFrame(ts = 0) {
     // Clean Luminous Energy Ring — surrounds CD/Vinyl disc when disc mode is active
     const bassKick = Math.pow(bassAvg, 1.15);
     const midKick = Math.pow(midAvg, 1.1);
-    const isDiscMode = styleCfg.coverMode === "cd" || styleCfg.coverMode === "vinyl";
+    const isDiscMode = coverBox.classList.contains("orbit-art");
     const discRect = isDiscMode ? coverBox.getBoundingClientRect() : null;
     const surroundDisc = Boolean(discRect && discRect.width >= 80);
     const ringCx = surroundDisc ? (discRect.left + discRect.width * 0.5) : cx;
@@ -603,7 +603,7 @@ function renderSpectrumFrame(ts = 0) {
 
   } else if (styleCfg.specMode === "galaxy") {
     // Dense 96-pillar 3D Tilted Ring Matrix — surrounds 3D-tilted CD/Vinyl disc when disc mode is active
-    const isDiscMode = styleCfg.coverMode === "cd" || styleCfg.coverMode === "vinyl";
+    const isDiscMode = coverBox.classList.contains("orbit-art");
     const discRect = isDiscMode ? coverBox.getBoundingClientRect() : null;
     const surroundDisc = Boolean(discRect && discRect.width >= 80);
     const gcx = surroundDisc ? (discRect.left + discRect.width * 0.5) : cx;
@@ -614,6 +614,14 @@ function renderSpectrumFrame(ts = 0) {
       : Math.min(Math.min(w, h) * 0.34, hasSpacer ? spacerW * 0.42 : w * 0.34);
     const ry = surroundDisc ? Math.max(discRect.height * 0.62, rx * 0.34) : (rx * 0.34);
 
+    // Keep distant particles behind the tilted artwork.
+    if(surroundDisc){
+      specCtx.save();
+      specCtx.beginPath();
+      specCtx.rect(0,0,w,h);
+      specCtx.ellipse(gcx,gcy,discRect.width*.48,discRect.height*.49,0,0,Math.PI*2);
+      specCtx.clip("evenodd");
+    }
     // Dense ring particle floor spray
     for (let i = 0; i < DUST_CUBES.length; i++) {
       const dc = DUST_CUBES[i];
@@ -625,6 +633,7 @@ function renderSpectrumFrame(ts = 0) {
       specCtx.fillRect(dx, dy, dc.size, dc.size);
     }
 
+    if(surroundDisc)specCtx.restore();
     // Dense 3D Tilted Ring Matrix + Glowing Particle Ring Floor
     const ringCount = Math.max(40, Math.round(96 * density));
     const rawGal = new Float32Array(ringCount);

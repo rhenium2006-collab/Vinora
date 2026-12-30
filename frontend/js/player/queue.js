@@ -1,3 +1,5 @@
+import { takeDisc } from "../now-playing/cd-tray.js";
+import { takeTape, transfer } from "../now-playing/tape-transfer.js";
 import { bindLabel, artistLabel, uiText } from "../core/i18n.js";
 import { state, audio, $ } from "../core/state.js";
 import { SVG_PLAY, SVG_NOTE, SVG_HEART_EMPTY, SVG_HEART_FULL, svgNode } from "../core/icons.js";
@@ -11,6 +13,68 @@ import { playFromList, playAtIndex, saveLastPlaybackSession } from "./playback.j
 import { getTrackVideoUrl, openExternalUrl } from "./controls.js";
 import { saveTrackMetaToLibrary } from "../library/metadata.js";
 import { saveOnlineTrackLyricsToLibrary } from "../library/track-settings.js";
+
+// Pointer capture keeps a sleeve in hand while the floating drawer moves out of the way.
+const machine=$("room-machine");
+function pickUp(event,track,index){
+  const room=document.documentElement.dataset.room;
+  if(!event.isPrimary || event.button!==0 || !room || room==="radio")return;
+  const node=event.currentTarget;
+  if(room==="tape" && (index===state.currentIndex || node.closest(".empty-slot")))return;
+  if((room==="cd" || room==="vinyl") && index===state.currentIndex)return;
+  const discRoom=room==="cd" || room==="vinyl";
+  if(discRoom && document.querySelector("canvas.transfer-stage"))return;
+  const exposed=room==="tape"?node.offsetHeight:0;
+  const startX=event.clientX,startY=event.clientY;
+  const life=new AbortController();
+  const options={signal:life.signal};
+  let ghost,held;
+  node.setPointerCapture(event.pointerId);
+  function finish(e){
+    if(e.pointerId!=null && e.pointerId!==event.pointerId)return;
+    life.abort();
+    if(!ghost && !held)return;
+    ghost?.remove();
+    const suppressClick=event=>event.stopPropagation();
+    node.addEventListener("click",suppressClick,{once:true});
+    setTimeout(()=>node.removeEventListener("click",suppressClick),0);
+    machine.classList.remove("awaiting-media");
+    const bounds=machine.getBoundingClientRect();
+    const accepted=e.type==="pointerup" && state.queue[index]===track &&
+        e.clientX>=bounds.left && e.clientX<=bounds.right &&
+        e.clientY>=bounds.top && e.clientY<=bounds.bottom && room===document.documentElement.dataset.room;
+    if(held){
+      if(accepted){held.x=e.clientX;held.y=e.clientY;}
+      held.release(accepted ? ()=>playAtIndex(index,{tapeDrop:true}) : null);
+    }
+    else if(accepted)playAtIndex(index,{tapeDrop:room==="tape"});
+  }
+  node.addEventListener("pointermove",e=>{
+    if(e.pointerId!==event.pointerId)return;
+    if(held){held.x=e.clientX;held.y=e.clientY;return;}
+    if(!ghost){
+      if(Math.hypot(e.clientX-startX,e.clientY-startY)<5)return;
+      if(room==="tape"){
+        if(transfer || !machine.querySelector(".model-panel [data-part=lid]"))return;
+        held=takeTape(node,track,index,e.clientX,e.clientY,exposed);
+        return;
+      }
+      if((room==="cd" || room==="vinyl") && machine.querySelector("[data-part=tray],[data-part=disc]")){
+        held=takeDisc(node,index,e.clientX,e.clientY);
+        return;
+      }
+      ghost=node.cloneNode(true);
+      ghost.classList.add("shelf-ghost");
+      ghost.setAttribute("aria-hidden","true");
+      ghost.tabIndex=-1;
+      machine.closest("#now-playing-overlay").append(ghost);
+      machine.classList.add("awaiting-media");
+    }
+    ghost.style.transform="translate("+e.clientX+"px,"+e.clientY+"px) rotate(-8deg)";
+  },options);
+  for(const type of ["pointerup","lostpointercapture","pointercancel"])node.addEventListener(type,finish,options);
+  window.addEventListener("blur",finish,options);
+}
 
 // Queue & Favorites
 function removeFromQueue(idx) {
@@ -39,20 +103,41 @@ function removeFromQueue(idx) {
   showToast(uiText("已从队列移除：{0}", removed?.title || uiText("曲目")));
 }
 
+function queueSubtitle(track) {
+  const artist = artistLabel(track);
+  const source = uiText(track.source_label || (track.source === "local" ? "本地音乐" : track.source) || "");
+  return artist && track.artist !== "未知歌手" ? artist : source;
+}
+
+let shelfTracks=[];
 export function renderQueue() {
   const qEl = $("queue-list");
   const npQEl = $("np-queue-list");
   if ($("np-queue-count")) bindLabel($("np-queue-count"), "textContent", () => uiText("{0} 首", state.queue.length));
 
-  const buildItems = () =>
-    state.queue.map((t, i) =>
+  const albumArt = new Map();
+  for (const t of state.queue) {
+    if (t.album_id && t.cover) albumArt.set(t.source + ":" + t.album_id, t.cover);
+  }
+  const sleeveArt = t => t.cover || t.album_cover || (t.album_id && albumArt.get(t.source + ":" + t.album_id));
+  const buildItem = (t, i, shelf=false) =>
       el("div", {
         className: `candidate-item ${i === state.currentIndex ? "playing" : ""}`,
-        onClick: () => playAtIndex(i),
+        onClick: event => {
+          if(shelf && document.documentElement.dataset.room==="tape" &&
+             (i===state.currentIndex || event.currentTarget.matches(".empty-slot,.playing")))return;
+          if(shelf && ["cd","vinyl"].includes(document.documentElement.dataset.room) && i===state.currentIndex)return;
+          playAtIndex(i);
+        },
       }, [
+        shelf ? el("button", {
+          className:"shelf-media",type:"button",draggable:"false",
+          "data-slot":i+1,"data-tape":i%3,"aria-label":t.title,
+          onPointerdown:e=>pickUp(e,state.queue[i],i),
+        },[sleeveArt(t) ? el("img",{src:sleeveArt(t),alt:"",loading:"lazy",draggable:"false",onError:e=>e.target.remove()}) : null]) : null,
         el("div", { style: "min-width:0;flex:1;" }, [
           el("div", { className: "track-name", textContent: t.title }),
-          el("div", { className: "track-artist", textContent: () => `${artistLabel(t)} · ${uiText(t.source_label) || t.source}` }),
+          el("div", { className: "track-artist", title: () => uiText(t.source_label || t.source || ""), textContent: () => queueSubtitle(t) }),
         ]),
         i === state.currentIndex ? svgNode(SVG_PLAY) : null,
         el("button", {
@@ -66,16 +151,35 @@ export function renderQueue() {
             removeFromQueue(i);
           },
         }),
-      ])
-    );
+      ]);
 
   if (!state.queue.length) {
     qEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("播放队列为空") }));
+    shelfTracks=[];
     if (npQEl) npQEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("播放队列为空") }));
     return;
   }
-  qEl.replaceChildren(...buildItems());
-  if (npQEl) npQEl.replaceChildren(...buildItems());
+  // Keep covers, pointer capture and scroll anchors alive across track changes.
+  const previous=shelfTracks;
+  shelfTracks=state.queue.map(t=>[t.id,t.title,sleeveArt(t),t.source_label,t.source,queueSubtitle(t)]);
+  for(const list of [qEl,npQEl]){
+    if(!list)continue;
+    while(list.children.length>state.queue.length)list.lastElementChild.remove();
+    shelfTracks.forEach((values,i)=>{
+      const row=list.children[i];
+      if(!row || !previous[i] || values.some((value,j)=>value!==previous[i][j])){
+        const item=buildItem(state.queue[i],i,list===npQEl);
+        if(row)row.replaceWith(item);
+        else list.append(item);
+        return;
+      }
+      const current=i===state.currentIndex;
+      if(row.classList.contains("playing")===current)return;
+      row.classList.toggle("playing",current);
+      if(current)row.insertBefore(svgNode(SVG_PLAY),row.lastElementChild);
+      else row.querySelector(":scope > svg")?.remove();
+    });
+  }
 }
 
 export async function toggleFavorite(track, btnNode = null) {

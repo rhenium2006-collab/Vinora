@@ -24,13 +24,28 @@ function prepare(node, text) {
   if (reducedMotion.matches || !["stardust", "tide"].includes(mode) || text.length > 180) return;
   const chars = segmenter ? Array.from(segmenter.segment(text), s => s.segment) : Array.from(text);
   const fragment = document.createDocumentFragment();
+  // Preserve word boundaries while each grapheme keeps its own animation.
+  let word;
   chars.forEach((char, i) => {
+    if (/^[\p{Script=Latin}\p{N}’']/u.test(char)) {
+      if (!word) {
+        word = document.createElement("span");
+        word.className = "lyric-word";
+        fragment.append(word);
+      }
+    } else {
+      word = null;
+      if (/^\s+$/u.test(char)) {
+        fragment.append(char);
+        return;
+      }
+    }
     const span = document.createElement("span");
     span.textContent = char;
     span.style.setProperty("--order", String(i / Math.max(1, chars.length - 1)));
     span.style.setProperty("--drift", ((i * 37) % 17 - 8) / 12 + "em");
     span.style.setProperty("--rise", ((i * 23) % 13 - 6) / 7 + "em");
-    fragment.append(span);
+    (word || fragment).append(span);
   });
   node.replaceChildren(fragment);
 }

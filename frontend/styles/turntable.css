@@ -1,11 +1,11 @@
 /* 3D Perspective Tilt for CD/Vinyl inside Star-Ring Galaxy Matrix */
-.now-playing-overlay.disc-surround-front .np-spectrum-canvas {
+.now-playing-overlay.disc-surround-front:not([data-room]) .np-spectrum-canvas {
   z-index: 3;
 }
-.now-playing-overlay.disc-surround-front .np-left-bottom,
-.now-playing-overlay.disc-surround-front .np-resizer,
-.now-playing-overlay.disc-surround-front .np-lyrics-col,
-.now-playing-overlay.disc-surround-front .np-queue-col {
+.now-playing-overlay.disc-surround-front:not([data-room]) .np-left-bottom,
+.now-playing-overlay.disc-surround-front:not([data-room]) .np-resizer,
+.now-playing-overlay.disc-surround-front:not([data-room]) .np-lyrics-col,
+.now-playing-overlay.disc-surround-front:not([data-room]) .np-queue-col {
   position: relative;
   z-index: 4;
 }
@@ -14,6 +14,9 @@
   transform: perspective(900px) rotateX(64deg) scale(1.04);
   transform-style: preserve-3d;
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.np-cover-box.orbit-art.galaxy-tilt {
+  box-shadow:0 5px 0 #354050,0 12px 0 #141923,0 24px 34px #0009;
 }
 .np-cover-box.mode-vinyl.galaxy-tilt::before {
   content: "";

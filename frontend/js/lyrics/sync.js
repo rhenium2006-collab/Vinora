@@ -43,6 +43,8 @@ $("btn-close-drawer").addEventListener("click", () => toggleDrawer(false));
 function parseLrc(lrcText, tlyricText = "") {
   const timeRe = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
   const transMap = new Map();
+  // LRC positive offsets advance the lyrics, unlike the manual delay control.
+  const advance = Number(lrcText?.match(/\[offset:\s*([+-]?\d+)\s*\]/i)?.[1] || 0) / 1000;
 
   for (const line of (tlyricText || "").split("\n")) {
     const matches = [...line.matchAll(timeRe)];
@@ -62,7 +64,7 @@ function parseLrc(lrcText, tlyricText = "") {
     for (const m of matches) {
       const t = toSeconds(m[1], m[2], m[3]);
       const key = Math.round(t * 10);
-      lines.push({ time: t, text: content || "···", trans: transMap.get(key) || "" });
+      lines.push({ time: t - advance, text: content || "···", trans: transMap.get(key) || "" });
     }
   }
   lines.sort((a, b) => a.time - b.time);
@@ -79,11 +81,10 @@ function toSeconds(minStr, secStr, msStr) {
 export function shiftLrcTimestamps(lrcText, deltaSec) {
   if (!lrcText) return "";
   return lrcText.replace(/\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g, (_, mStr, sStr, msStr) => {
-    const orig = (parseInt(mStr, 10) || 0) * 60 + (parseInt(sStr, 10) || 0) + (msStr ? parseInt(msStr.padEnd(3, "0").slice(0, 3), 10) / 1000 : 0);
-    const shifted = Math.max(0, orig + deltaSec);
-    const mm = String(Math.floor(shifted / 60)).padStart(2, "0");
-    const ss = String(Math.floor(shifted % 60)).padStart(2, "0");
-    const cs = String(Math.round((shifted % 1) * 100) % 100).padStart(2, "0");
+    const shifted = Math.max(0, Math.round((toSeconds(mStr, sStr, msStr) + deltaSec) * 100));
+    const mm = String(Math.floor(shifted / 6000)).padStart(2, "0");
+    const ss = String(Math.floor(shifted / 100) % 60).padStart(2, "0");
+    const cs = String(shifted % 100).padStart(2, "0");
     return `[${mm}:${ss}.${cs}]`;
   });
 }
@@ -142,6 +143,7 @@ function refreshTranslateToggleUI() {
 }
 
 export function applyLyricsToPlayer(lrc, tlyric = "", sourceLabel = "") {
+  clearTimeout(lineTimer);
   state.rawLrc = lrc || "";
   state.rawTlyric = tlyric || "";
   if (!lrc) state.cachedTlyric = "";
@@ -239,9 +241,9 @@ for (const pane of panes) {
 
 function centerLyric(pane, line, instant) {
   if (!line || !pane.clientHeight || lyricScrollTimers.has(pane)) return;
-  const top = pane.scrollTop + line.getBoundingClientRect().top - pane.getBoundingClientRect().top
-    - (pane.clientHeight - line.offsetHeight) / 2;
-  pane.scrollTo({ top: Math.max(0, top), behavior: instant || reducedMotion.matches ? "auto" : "smooth" });
+  // Layout coordinates stay stable during scale and drawer animations.
+  const top = line.offsetTop + (line.offsetHeight - pane.clientHeight) / 2;
+  pane.scrollTo({ top: Math.max(0, top), behavior: instant || reducedMotion.matches ? "instant" : "smooth" });
 }
 
 const lastFocus = new WeakMap();
@@ -252,11 +254,34 @@ const paneResize = new ResizeObserver(() => {
 });
 function centerPanes() {
   for (const target of panes) {
-    if (target.clientHeight) target.style.setProperty("--lyric-inset", Math.round(target.clientHeight * .42) + "px");
+    if (target.clientHeight) target.style.setProperty("--lyric-inset", Math.round(target.clientHeight / 2) + "px");
   }
   if (panes.some(pane => pane.clientHeight)) syncActiveLyric(audio.currentTime, true);
 }
 panes.forEach(pane => paneResize.observe(pane, { box: "border-box" }));
+
+// Wake only at the next line boundary. Recheck the media clock after stalls.
+let lineTimer;
+function scheduleLine() {
+  clearTimeout(lineTimer);
+  const next = state.lyrics[state.activeLyricIdx + 1];
+  if (!next || audio.paused || audio.seeking || audio.playbackRate <= 0 || document.hidden) return;
+  const remaining = next.time + (state.lyricOffset || 0) - audio.currentTime;
+  lineTimer = setTimeout(() => {
+    const before = state.activeLyricIdx;
+    syncActiveLyric(audio.currentTime);
+    if (before === state.activeLyricIdx) scheduleLine();
+  }, Math.max(16, remaining * 1000 / audio.playbackRate));
+}
+for (const event of ["pause", "waiting", "seeking", "emptied"]) {
+  audio.addEventListener(event, () => clearTimeout(lineTimer));
+}
+function refreshClock() {
+  syncActiveLyric(audio.currentTime);
+  scheduleLine();
+}
+for (const event of ["playing", "seeked", "ratechange"]) audio.addEventListener(event, refreshClock);
+document.addEventListener("visibilitychange", refreshClock);
 
 export function syncActiveLyric(currentTime, forceScroll = false) {
   if (!state.lyrics.length) return;
@@ -264,6 +289,7 @@ export function syncActiveLyric(currentTime, forceScroll = false) {
   if (idx === state.activeLyricIdx && !forceScroll) return;
   state.activeLyricIdx = idx;
   const words = [];
+  const targets = [];
   for (const pane of panes) {
     const previous = lastFocus.get(pane) ?? -1;
     // Only the old and new five-line neighborhoods can change state.
@@ -282,9 +308,11 @@ export function syncActiveLyric(currentTime, forceScroll = false) {
     lastFocus.set(pane, idx);
     const line = pane.children[idx];
     if (line?.firstElementChild) words.push(line.firstElementChild);
-    centerLyric(pane, line || pane.firstElementChild, forceScroll || idx < 0 || Math.abs(idx - previous) > 2);
+    targets.push([pane, line || pane.firstElementChild, forceScroll || idx < 0 || Math.abs(idx - previous) > 2]);
   }
   focusLyric(words);
+  for (const target of targets) centerLyric(...target);
+  scheduleLine();
 }
 
 $("np-write-lyrics").addEventListener("click", () => {
@@ -300,7 +328,7 @@ export async function fetchLyricsForTrack(track, onlineFetch = false) {
   $("np-find-lyrics").disabled = false;
   if (!track) return;
   if (!onlineFetch && track.source !== "local") {
-    const hint = () => uiText("尚未加载在线歌词");
+    const hint = () => uiText("暂无歌词");
     bindLabel($("now-lyrics-meta"), "textContent", hint);
     if ($("np-lyrics-meta")) bindLabel($("np-lyrics-meta"), "textContent", hint);
     return;
@@ -322,7 +350,7 @@ export async function fetchLyricsForTrack(track, onlineFetch = false) {
     const best = res.best || {};
     applyLyricsToPlayer(best.lrc || "", best.tlyric || "", uiText(best.source_label) || "");
     if (!best.lrc && !onlineFetch) {
-      const hint = () => uiText("本地没有这首歌的歌词");
+      const hint = () => uiText("暂无歌词");
       bindLabel($("now-lyrics-meta"), "textContent", hint);
       if ($("np-lyrics-meta")) bindLabel($("np-lyrics-meta"), "textContent", hint);
     } else if (!best.lrc && onlineFetch) {

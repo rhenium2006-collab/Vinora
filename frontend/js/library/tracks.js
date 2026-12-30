@@ -275,7 +275,7 @@ export function renderTrackList(container, tracks, opts = {}) {
         vipNode = el("span", { className: "vip-pill vip-pill-vip", textContent: "VIP" });
       } else if (track.vip_status === "paid") {
         vipNode = el("span", { className: "vip-pill vip-pill-vip", textContent: () => uiText("付费") });
-      } else if (track.vip_status === "free") {
+      } else if (track.vip_status === "free" && track.source !== "bilibili") {
         vipNode = el("span", { className: "vip-pill vip-pill-free", textContent: () => uiText("免费") });
       }
 

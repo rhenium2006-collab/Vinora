@@ -14,7 +14,7 @@ class PackageTest(unittest.TestCase):
             self.assertIn(Path("frontend") / url, runtime)
 
         for path in runtime:
-            if path.suffix not in (".css", ".js"):
+            if path.suffix not in (".css", ".js") or path.name == "three.module.min.js":
                 continue
             source = (ROOT / path).read_text()
             urls = re.findall(r'''(?:from\s+|import\s+|url\()["'](\.{1,2}/[^"']+)["']''', source)

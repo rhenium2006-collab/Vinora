@@ -22,19 +22,15 @@ function applyStyle() {
     overlay.classList.add(`tint-${styleCfg.tint}`);
   }
 
-  coverBox.classList.remove("mode-vinyl", "mode-cd", "galaxy-tilt");
-  if (styleCfg.coverMode === "vinyl") coverBox.classList.add("mode-vinyl");
-  else if (styleCfg.coverMode === "cd") coverBox.classList.add("mode-cd");
-  if ((styleCfg.coverMode === "cd" || styleCfg.coverMode === "vinyl") && styleCfg.specMode === "galaxy") {
-    coverBox.classList.add("galaxy-tilt");
-  }
-  const isDiscMode = styleCfg.coverMode === "cd" || styleCfg.coverMode === "vinyl";
-  const isDiscSurround = isDiscMode && (styleCfg.specMode === "ring" || styleCfg.specMode === "galaxy" || styleCfg.specMode === "sphere");
-  const isLeftExpanded = isDiscSurround || isDiscMode || ["wave", "bars", "aurora", "mirror", "off"].includes(styleCfg.specMode);
-  $("np-grid")?.classList.toggle("disc-surround", isLeftExpanded);
-  overlay.classList.toggle("disc-surround-front", isDiscSurround);
-  if (styleCfg.coverMode !== "card") coverBox.style.aspectRatio = "";
-  else if (state.currentTrack) syncNowPlayingTrackUI(state.currentTrack);
+  coverBox.classList.remove("mode-vinyl", "mode-cd");
+  // Older saved themes may still specify a disc cover.
+  styleCfg.coverMode = "card";
+  coverBox.classList.toggle("orbit-art", ["sphere","ring","galaxy"].includes(styleCfg.specMode));
+  $("np-grid")?.classList.add("disc-surround");
+  const tilted=styleCfg.specMode==="galaxy";
+  coverBox.classList.toggle("galaxy-tilt",tilted);
+  overlay.classList.toggle("disc-surround-front",tilted);
+  if (state.currentTrack) syncNowPlayingTrackUI(state.currentTrack);
 
   const npScrollEl = $("np-lyrics-scroll");
   if (npScrollEl) {
@@ -88,9 +84,6 @@ function applyStyle() {
     b.classList.toggle("active", b.dataset.npAnim === (styleCfg.specAnimType || "fluid"));
   });
 
-  document.querySelectorAll("#np-cover-mode-tabs .tab").forEach((b) => {
-    b.classList.toggle("active", b.dataset.npCover === styleCfg.coverMode);
-  });
   document.querySelectorAll("#np-spec-mode-tabs .chip").forEach((b) => {
     b.classList.toggle("active", b.dataset.npSpec === styleCfg.specMode);
   });
@@ -131,12 +124,6 @@ document.querySelectorAll("#np-preset-pills .chip").forEach((b) => {
   });
 });
 
-document.querySelectorAll("#np-cover-mode-tabs .tab").forEach((b) => {
-  b.addEventListener("click", () => {
-    styleCfg.coverMode = b.dataset.npCover || "card";
-    applyStyle();
-  });
-});
 
 document.querySelectorAll("#np-spec-mode-tabs .chip").forEach((b) => {
   b.addEventListener("click", () => {

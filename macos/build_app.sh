@@ -24,25 +24,34 @@ cp LICENSE.txt "$resources/"
 codesign --force --sign - "$app/Contents/MacOS/VinoraService"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
-ln -s /Applications "$stage/image/Applications"
-hdiutil create -volname Vinora -srcfolder "$stage/image" -format UDZO -fs HFS+ -uid 0 -gid 80 "$stage/$dmg"
+outputs=(Vinora.app)
+if [[ ${1:-} == --dmg ]]; then
+  ln -s /Applications "$stage/image/Applications"
+  if (diskutil image create from 2>&1 || true) | grep -q -- '--volumeName'; then
+    diskutil image create from --format UDZO --volumeName Vinora "$stage/image" "$stage/$dmg"
+  else
+    hdiutil create -volname Vinora -srcfolder "$stage/image" -format UDZO -fs HFS+ -uid 0 -gid 80 "$stage/$dmg"
+  fi
+  outputs+=("$dmg")
+fi
 
-# Prepare both files before replacing either. Keep a recoverable backup on failure.
+# Stage only the requested products before touching the previous build.
 pending=$(mktemp -d dist/.vinora.XXXXXXXX)
-mv "$app" "$stage/$dmg" "$pending/"
+mv "$app" "$pending/"
+if [[ ${1:-} == --dmg ]]; then mv "$stage/$dmg" "$pending/"; fi
 mkdir "$pending/previous"
 rollback() {
-  for name in Vinora.app "$dmg"; do
+  for name in "${outputs[@]}"; do
     if [[ ! -e "$pending/$name" && -e "dist/$name" ]]; then mv "dist/$name" "$pending/"; fi
     if [[ -e "$pending/previous/$name" ]]; then mv "$pending/previous/$name" dist/; fi
   done
   echo "Build interrupted. Recovery directory: $pending" >&2
 }
 trap rollback ERR
-for name in Vinora.app "$dmg"; do
+for name in "${outputs[@]}"; do
   if [[ -e "dist/$name" ]]; then mv "dist/$name" "$pending/previous/"; fi
   mv "$pending/$name" dist/
 done
 trap - ERR
 rm -rf "$pending"
-printf 'Built dist/Vinora.app and dist/%s\n' "$dmg"
+printf 'Built dist/%s\n' "${outputs[@]}"

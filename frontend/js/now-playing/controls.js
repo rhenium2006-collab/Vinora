@@ -85,6 +85,7 @@ $("btn-open-now-playing").addEventListener("click", () => {
   if (state.currentTrack) syncNowPlayingTrackUI(state.currentTrack);
   $("np-volume-bar").value = String(audio.volume);
   syncNpRangePct($("np-volume-bar"));
+  showQueue();
   $("now-playing-overlay").classList.remove("hidden");
   syncPlayModeUI();
   refreshTitleMarquees();
@@ -98,12 +99,34 @@ $("btn-np-close").addEventListener("click", () => {
 });
 const queueButton = $("btn-np-toggle-queue");
 function setQueueOpen(open) {
-  $("np-grid").classList.toggle("queue-collapsed", !open);
+  const grid=$("np-grid");
+  const animate=!document.documentElement.classList.contains("room-switching") && grid.closest("[data-room=tape]:not(.hidden)") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const parts=animate && open===grid.classList.contains("queue-collapsed")
+    ? [...grid.querySelectorAll(".np-lyrics-col,#room-machine")] : [];
+  const boxes=parts.map(el=>el.getBoundingClientRect());
+  grid.classList.toggle("queue-collapsed", !open);
+  parts.forEach((el,i)=>{
+    el.getAnimations().filter(a=>a.id==="drawer-layout").forEach(a=>a.cancel());
+    const from=boxes[i],to=el.getBoundingClientRect();
+    if(!from.width || !to.width)return;
+    const dx=from.left+from.width/2-to.left-to.width/2;
+    const dy=from.top+from.height/2-to.top-to.height/2;
+    el.animate([{transform:"translate("+dx+"px,"+dy+"px) scale("+from.width/to.width+","+from.height/to.height+")"},{transform:"none"}],
+      {id:"drawer-layout",duration:320,easing:"cubic-bezier(.22,.7,.25,1)"});
+  });
   queueButton.classList.toggle("active", open);
   queueButton.setAttribute("aria-expanded", String(open));
 }
-queueButton.addEventListener("click", () => setQueueOpen(!queueButton.classList.contains("active")));
-$("btn-np-close").addEventListener("click", () => setQueueOpen(false));
+const playerShell=$("now-playing-overlay");
+function showQueue(){
+  document.querySelector('[data-np-right-tab="queue"]:not(.active)')?.click();
+  setQueueOpen(true);
+}
+playerShell.addEventListener("show-queue",showQueue);
+queueButton.addEventListener("click", () => {
+  if(queueButton.classList.contains("active"))setQueueOpen(false);
+  else showQueue();
+});
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.isComposing || document.querySelector("dialog[open]")) return;
   if (!$("now-playing-overlay").classList.contains("hidden")) {

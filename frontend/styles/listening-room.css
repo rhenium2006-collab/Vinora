@@ -116,7 +116,7 @@ html[data-room=radio] .library-hero::after {
 .room-volume.turning .room-knob:before {transition:none}
 .room-volume input {pointer-events:none;position:absolute;opacity:0;width:100%;height:100%;margin:0;inset:0}
 .tuning-glass input {opacity:0;position:absolute;inset:0;width:100%!important;height:100%!important;margin:0;cursor:ew-resize!important}
-.room-volume:has(input:focus-visible),.tuning-glass:focus-within {outline:2px solid #fff;outline-offset:3px}
+.room-volume:not(.pointer-focus):has(input:focus-visible),.tuning-glass:focus-within {outline:2px solid #fff;outline-offset:3px}
 
 /* Belt drive. The arm advances across the grooves with the current track. */
 #now-playing-overlay[data-room=vinyl] {
@@ -253,3 +253,156 @@ html[data-room=radio] .library-hero::after {
 }
 #room-search {color:white;background:#ffffff18;border:1px solid #ffffff38;border-radius:24px;padding:12px 20px}
 #room-search:hover {background:#ffffff30}
+
+/* Raised cabinets. Keep light above the left shoulder and the controls
+   on the same plane as their pointer targets. */
+.room-stack .machine-face {
+  width:94%;
+  margin-inline:auto;
+  transform:perspective(1150px) rotateX(6deg);
+  transform-origin:50% 55%;
+}
+.machine-face > :is(.wood-bed,.silver-body,.radio-case) {
+  border-radius:2.6cqw;
+  box-shadow:
+    inset .18cqw .23cqw .18cqw #fff6,
+    inset -.22cqw -.3cqw .24cqw #0006,
+    inset 0 0 0 .55cqw #0002,
+    0 .3cqw 0 var(--lip), 0 .55cqw 0 #100e0bbf,
+    0 1.85cqw 0 var(--wall), 0 2.13cqw 0 #100f10,
+    .5cqw 2.7cqw 1.1cqw -.35cqw #000a,
+    1.5cqw 4cqw 4.8cqw -1.2cqw #0009;
+}
+.machine-face > .wood-bed {
+  --lip:#9b613a; --wall:#442515;
+  color:#ffe2ab;
+  background:
+    linear-gradient(115deg,#ffda942b,transparent 38%,#17060155),
+    repeating-radial-gradient(ellipse 95% 8% at 20% 74%,#270f051c 0 .16cqw,transparent .24cqw .66cqw,#ffbb7721 .8cqw,transparent 1cqw 1.9cqw),
+    repeating-linear-gradient(2deg,#421e1050 0 .09cqw,transparent .17cqw .42cqw),
+    linear-gradient(173deg,#834629,#5a2e1b 36%,#85492e 62%,#5a2d1a);
+}
+.wood-bed .plate-name {
+  padding:.45cqw 1.3cqw .7cqw;
+  color:#392619;
+  background:linear-gradient(115deg,#a6804e,#ffe6af 30%,#c69f63 76%,#e3c68e);
+  text-shadow:0 .13cqw #fff7;
+  border-radius:.48cqw;
+  box-shadow:inset 0 .16cqw #fff9,0 .3cqw #704921,0 .65cqw .7cqw #160900a8;
+}
+.wood-bed .platter {
+  box-shadow:inset .15cqw .28cqw .25cqw #fffd,
+    0 .36cqw #4b4440,0 .64cqw #ddd7ca,0 1cqw #585450,0 1.45cqw #171515,
+    .65cqw 2cqw 1.4cqw #120600cd,1.4cqw 2.8cqw 3cqw #18080177;
+}
+.platter .grooves {
+  box-shadow:inset 0 .18cqw .22cqw #ffffff52,0 .32cqw #040405,0 .6cqw .6cqw #000c;
+}
+.grooves::before {
+  content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  background:conic-gradient(from -62deg,transparent,#dee9ff24 14deg,transparent 33deg 166deg,#ffeac321 191deg,transparent 213deg);
+}
+.wood-bed .arm-pivot {
+  box-shadow:inset .2cqw .25cqw .28cqw #fffa,0 .45cqw #585450,0 .8cqw #bbb8ae,
+    0 1.45cqw #252321,.9cqw 2.4cqw 1.6cqw #190a08bb;
+}
+.arm-pivot .arm-wand {filter:drop-shadow(1cqw 1.5cqw .65cqw #000b)}
+.machine-face > .silver-body {
+  --lip:#e2e5e7; --wall:#545c66;
+  color:#272e35;
+  background:
+    repeating-linear-gradient(0deg,#fff2 0 1px,#2529370d 1px 2px,transparent 2px 4px),
+    linear-gradient(112deg,#aab1b8,#eef0ef 23%,#adb5bb 58%,#d8dcde 87%,#9ca2ae);
+}
+.silver-body .cassette-door {
+  box-shadow:0 -.32cqw .15cqw #575d64,0 .35cqw .15cqw #fff,
+    inset 0 0 0 .62cqw #15181c,inset .45cqw 1.4cqw 2cqw #000d;
+}
+.silver-body .cassette-door::after,.radio-panel .tuner::after {
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(122deg,#ffffff20,transparent 17%,#ffffff13 17.4%,#ffffff04 35%,transparent 35.3%),
+    linear-gradient(#fff2,transparent 13% 89%,#fff1);
+  box-shadow:inset .15cqw .18cqw .18cqw #fff6,inset 0 -.24cqw .32cqw #fff2;
+}
+.cassette .reel i {box-shadow:inset 0 .3cqw .34cqw #fff7,0 .4cqw .42cqw #000d}
+.silver-body .tape-grille {filter:drop-shadow(0 .23cqw .08cqw #fff)}
+.silver-body .deck-keys {box-shadow:0 .3cqw .2cqw #fff9,0 -.22cqw .24cqw #0009}
+.machine-face .silver-body .deck-keys button {
+  transform:translateY(-.8cqw);
+  box-shadow:inset .1cqw .22cqw .22cqw #fff6,0 .82cqw #19191a,0 1.15cqw .45cqw #000b;
+}
+.machine-face .silver-body .deck-keys button:active,
+.engaged .machine-face .silver-body button[data-key=play],
+.machine-face.engaged .silver-body button[data-key=play] {
+  transform:translateY(.12cqw);
+  box-shadow:inset 0 .36cqw .6cqw #0009,0 .14cqw #222;
+}
+.machine-face > .radio-case {
+  --lip:#c29b61; --wall:#352316;
+  background:linear-gradient(120deg,#936040,#422419 55%,#78492e);
+}
+.radio-case .radio-panel {
+  border-radius:1.4cqw;
+  background:linear-gradient(135deg,#456256,#223c34 48%,#162b27);
+  box-shadow:0 0 0 .32cqw #d9b274,0 0 0 .57cqw #231710,
+    inset .4cqw .85cqw 1.65cqw #000b,0 .8cqw .45cqw #ffdb903d;
+}
+.radio-panel .speaker-grille {
+  box-shadow:inset .45cqw .85cqw 1.35cqw #000d,0 -.25cqw #091610,0 .22cqw #ffe2a35c;
+}
+.radio-panel .radio-brand {filter:drop-shadow(.18cqw .38cqw .12cqw #000b)}
+.radio-panel .tuner::after {box-shadow:inset .35cqw .84cqw 1.24cqw #000b,inset 0 -.21cqw .26cqw #ffe7b466}
+.machine-face .room-knob {
+  transform:translateY(-.65cqw);
+  box-shadow:inset .14cqw .23cqw .25cqw #fff9,0 0 0 .21cqw #342f29,
+    0 .43cqw #737575,0 .78cqw #393a3c,0 1.05cqw #151615,.55cqw 1.35cqw .86cqw #000b;
+}
+.machine-face .room-knob::after {
+  content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(#0007 0deg 1deg,#fff5 1.6deg 2.6deg,transparent 3deg 5deg);
+  -webkit-mask:radial-gradient(circle,transparent 62%,black 64%);
+  mask:radial-gradient(circle,transparent 62%,black 64%);
+}
+.machine-face :is(.wood-bed,.radio-panel) .deck-keys button:not(.flip-switch) {
+  filter:drop-shadow(0 .62cqw 0 #191816) drop-shadow(.26cqw .58cqw .36cqw #0009);
+}
+.machine-face :is(.wood-bed,.radio-panel) .deck-keys button:not(.flip-switch):active {
+  transform:translateY(.55cqw);
+  filter:drop-shadow(0 .12cqw .18cqw #0009);
+}
+@media (max-width:760px), (max-height:570px) {
+  .room-stack .machine-face {transform:none;width:95%}
+}
+
+/* Use the original accessible transport controls over the projected meshes. */
+.room-stack .machine-face.has-model {width:100%;transform:none}
+.machine-face.has-model > :not(.model-panel) {display:none}
+.machine-face .model-panel {animation:none;pointer-events:none}
+.model-panel canvas {
+  display:block;width:100%;height:100%;
+  filter:drop-shadow(.45cqw 1.4cqw 1.15cqw #0009);
+}
+.machine-face .model-panel :is(button,.room-volume,.radio-seek) {
+  pointer-events:auto;position:absolute;right:auto;bottom:auto;
+  transform:translate(-50%,-50%);margin:0;padding:0;
+  min-width:22px;min-height:22px;aspect-ratio:1;
+  background:transparent;border:0;border-radius:20%;box-shadow:none;
+}
+.machine-face .model-panel button[data-key] {
+  min-width:0;min-height:0;aspect-ratio:auto;border-radius:9% / 13%;
+}
+.machine-face .model-panel button[data-key]::before {content:none}
+[data-room=radio] .machine-face .model-panel button[data-key] {border-radius:50%}
+.model-panel button[data-key] > * {display:none}
+.machine-face .model-panel .room-volume {border-radius:50%}
+.model-panel :is(button,.room-volume)>* {opacity:0;pointer-events:none}
+.model-panel .room-volume:is(:hover,.turning,:focus-within) .vol-legend {
+  opacity:1;color:white;background:#101010e8;padding:5px 9px;
+  white-space:nowrap;font-size:12px;border-radius:6px;top:auto;bottom:110%;
+}
+.machine-face .model-panel .radio-seek {opacity:0;height:15%;cursor:ew-resize;aspect-ratio:auto}
+.machine-face .model-panel button:focus-visible,
+.machine-face .model-panel .room-volume:not(.pointer-focus):has(input:focus-visible) {
+  outline:2px solid var(--room-ink);outline-offset:2px;
+}
+.machine-face .model-panel .radio-seek:focus-visible {opacity:.8}
