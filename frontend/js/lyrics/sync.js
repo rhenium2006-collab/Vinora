@@ -1,6 +1,9 @@
+import { chooseLyrics } from "./picker.js";
+import { loadOffset, storeOffset, stamp } from "./offset.js";
+import { getSavedLyricsList } from "../library/editor.js";
 import { bindLabel, uiText } from "../core/i18n.js";
 import { focusLyric } from "./motion.js";
-import { lyricIndex } from "./timing.js";
+import { lyricIndex, linePhase } from "./timing.js";
 import { state, audio, $, reducedMotion } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
 import { apiPost } from "../core/api.js";
@@ -40,6 +43,11 @@ $("btn-toggle-drawer").addEventListener("click", () => toggleDrawer());
 $("btn-close-drawer").addEventListener("click", () => toggleDrawer(false));
 
 // LRC Parser & Sync
+function distinctTranslation(text, translation = "") {
+  const normalize = value => value.normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+  return text && normalize(text) !== normalize(translation) ? translation : "";
+}
+
 function parseLrc(lrcText, tlyricText = "") {
   const timeRe = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
   const transMap = new Map();
@@ -64,7 +72,7 @@ function parseLrc(lrcText, tlyricText = "") {
     for (const m of matches) {
       const t = toSeconds(m[1], m[2], m[3]);
       const key = Math.round(t * 10);
-      lines.push({ time: t - advance, text: content || "···", trans: transMap.get(key) || "" });
+      lines.push({ time: t - advance, text: content || "···", trans: distinctTranslation(content, transMap.get(key)) });
     }
   }
   lines.sort((a, b) => a.time - b.time);
@@ -89,25 +97,60 @@ export function shiftLrcTimestamps(lrcText, deltaSec) {
   });
 }
 
-function loadTrackLyricOffset(trackId) {
-  if (!trackId) return 0;
-  try {
-    const map = JSON.parse(localStorage.getItem("omni_lyric_offsets") || "{}");
-    return Number(map[trackId] || 0);
-  } catch {
-    return 0;
-  }
+let saved = true;
+const previews = [...document.querySelectorAll(".lyric-offset-bar")].map(bar => {
+  const panel = document.createElement("div");
+  panel.className = "timing-preview";
+  const line = document.createElement("strong");
+  const times = document.createElement("span");
+  const status = document.createElement("small");
+  status.setAttribute("role", "status");
+  const replay = document.createElement("button");
+  replay.type = "button";
+  replay.className = "btn btn-sm btn-ghost";
+  replay.onclick = () => {
+    const item = previewLine();
+    if (!item || !audio.duration) return;
+    audio.currentTime = Math.max(0, item.time + state.lyricOffset - 1);
+    audio.play().catch(() => showToast(uiText("无法试听")));
+  };
+  const progress = document.createElement("i");
+  progress.setAttribute("aria-hidden", "true");
+  panel.append(line, replay, times, status, progress);
+  bar.querySelector(".lrc-offset-group").after(panel);
+  return {panel, line, times, status, replay, progress};
+});
+
+function previewLine() {
+  const i = Math.max(0, state.activeLyricIdx);
+  return state.lyrics[i]?.text === "···" ? state.lyrics[i+1] : state.lyrics[i];
 }
 
-export function saveTrackLyricOffset(trackId, offsetSec) {
-  if (!trackId) return;
-  try {
-    const map = JSON.parse(localStorage.getItem("omni_lyric_offsets") || "{}");
-    if (Math.abs(offsetSec) < 0.05) delete map[trackId];
-    else map[trackId] = Number(offsetSec.toFixed(2));
-    localStorage.setItem("omni_lyric_offsets", JSON.stringify(map));
-  } catch {}
+function updateProgress() {
+  if (!state.lyrics.length) return;
+  const idx = state.activeLyricIdx;
+  const phase = state.lyrics[idx]?.text === "···" ? 0 : linePhase(state.lyrics, idx, audio.currentTime - state.lyricOffset, audio.duration);
+  for (const {progress} of previews) progress.style.transform = "scaleX(" + phase + ")";
 }
+audio.addEventListener("timeupdate", updateProgress);
+
+function updatePreview() {
+  updateProgress();
+  const item = previewLine();
+  const off = state.lyricOffset || 0;
+  for (const {panel, line, times, status, replay, progress} of previews) {
+    panel.hidden = !state.currentTrack;
+    line.textContent = item?.text || uiText("需要带时间轴的歌词");
+    times.textContent = item ? stamp(item.time) + " → " + stamp(item.time + off) : "";
+    progress.hidden = !item;
+    replay.hidden = !item;
+    replay.textContent = uiText("试听本句");
+    status.hidden = saved;
+    status.textContent = saved ? "" : uiText("未保存，请重试");
+    status.classList.toggle("error", !saved);
+  }
+}
+document.addEventListener("vinora-language", updatePreview);
 
 function refreshLyricOffsetUI() {
   const off = Number(state.lyricOffset || 0);
@@ -128,7 +171,7 @@ function refreshLyricOffsetUI() {
   $("btn-np-save-lrc-offset")?.classList.toggle("hidden", !canSaveOffset);
   $("btn-save-lyric-item")?.classList.toggle("hidden", !canSaveLyric);
   $("btn-np-save-lyric-item")?.classList.toggle("hidden", !canSaveLyric);
-  refreshTrackSettings();
+  updatePreview();
 }
 
 function refreshTranslateToggleUI() {
@@ -137,24 +180,30 @@ function refreshTranslateToggleUI() {
   ["btn-np-translate-toggle", "btn-drawer-translate-toggle"].forEach((id) => {
     const btn = $(id);
     if (!btn) return;
-    bindLabel(btn, "textContent", label);
+    bindLabel(btn, "textContent", id === "btn-np-translate-toggle" ? () => uiText("翻译") : label);
+    btn.setAttribute("aria-pressed", String(on));
     btn.classList.toggle("active", on);
   });
 }
 
 export function applyLyricsToPlayer(lrc, tlyric = "", sourceLabel = "") {
   clearTimeout(lineTimer);
+  const lines = parseLrc(lrc, tlyric);
+  if (lines.length ? !lines.some(line => line.trans) : !distinctTranslation(lrc, tlyric)) tlyric = "";
+  if (state.rawLrc !== lrc) state.cachedTlyric = "";
   state.rawLrc = lrc || "";
   state.rawTlyric = tlyric || "";
   if (!lrc) state.cachedTlyric = "";
   else if (tlyric) state.cachedTlyric = tlyric;
-  if (sourceLabel) state.lyricSourceLabel = sourceLabel;
+  state.lyricSourceLabel = sourceLabel;
   state.translationEnabled = Boolean(tlyric);
   focusLyric();
-  state.lyrics = parseLrc(lrc, tlyric);
-  state.lyricOffset = loadTrackLyricOffset(state.currentTrack?.id);
+  state.lyrics = lines;
+  state.lyricOffset = loadOffset(state.currentTrack);
+  saved = true;
   state.activeLyricIdx = -1;
   refreshLyricOffsetUI();
+  refreshTrackSettings();
   refreshTranslateToggleUI();
 
   $("ly-editor-orig").value = state.rawLrc;
@@ -166,9 +215,17 @@ export function applyLyricsToPlayer(lrc, tlyric = "", sourceLabel = "") {
   const npScroll = $("np-lyrics-scroll");
   $("np-lyric-actions").classList.toggle("hidden", Boolean(lrc || !state.currentTrack));
 
+  for (const node of [meta, npMeta]) {
+    node?.classList.toggle("hidden", Boolean(lrc));
+    if (node && lrc) bindLabel(node, "textContent", () => "");
+  }
+  for (const node of [$("np-lyric-source"), $("drawer-lyric-source")]) {
+    node.classList.toggle("hidden", !lrc);
+    bindLabel(node, "textContent", () => lrc
+      ? uiText("歌词来源：{0}{1}", uiText(sourceLabel) || uiText(lines.length ? "已同步" : "纯文本"), tlyric ? uiText(" · 翻译") : "")
+      : "");
+  }
   if (!state.lyrics.length && lrc) {
-    bindLabel(meta, "textContent", () => uiText("歌词来源：{0}", sourceLabel || uiText("纯文本")));
-    if (npMeta) npMeta.textContent = meta.textContent;
     const mkPlain = (cls) =>
       lrc.split("\n").filter(Boolean).map((line) =>
         el("div", { className: cls }, [el("div", { textContent: line })])
@@ -184,9 +241,6 @@ export function applyLyricsToPlayer(lrc, tlyric = "", sourceLabel = "") {
     if (npScroll) npScroll.replaceChildren();
     return;
   }
-
-  bindLabel(meta, "textContent", () => uiText("歌词来源：{0}{1}", sourceLabel || uiText("已同步"), tlyric ? uiText(" · 双语") : ""));
-  if (npMeta) npMeta.textContent = meta.textContent;
 
   const mkSynced = (cls, transCls) =>
     state.lyrics.map((item, idx) =>
@@ -288,6 +342,7 @@ export function syncActiveLyric(currentTime, forceScroll = false) {
   const idx = lyricIndex(state.lyrics, currentTime - (state.lyricOffset || 0));
   if (idx === state.activeLyricIdx && !forceScroll) return;
   state.activeLyricIdx = idx;
+  updatePreview();
   const words = [];
   const targets = [];
   for (const pane of panes) {
@@ -322,19 +377,29 @@ $("np-write-lyrics").addEventListener("click", () => {
 });
 
 let lyricRequest = 0;
-export async function fetchLyricsForTrack(track, onlineFetch = false) {
+let picker;
+export async function fetchLyricsForTrack(track) {
+  picker?.close();
   const request = ++lyricRequest;
   applyLyricsToPlayer("", "", "");
   $("np-find-lyrics").disabled = false;
   if (!track) return;
-  if (!onlineFetch && track.source !== "local") {
+  if (track.source !== "local") {
+    let selected;
+    try { selected = JSON.parse(localStorage.getItem("omni_applied_lyrics_map") || "{}")[track.id]; } catch {}
+    const id = (track.source || "online") + "_" + (track.raw_id || track.id || track.title);
+    const list = getSavedLyricsList();
+    const entry = list.find(item => item.id === selected) || list.find(item => item.id === id);
+    if (entry?.lrc) {
+      applyLyricsToPlayer(entry.lrc, entry.tlyric || "", entry.lyric_source || uiText("已保存歌词"));
+      return;
+    }
     const hint = () => uiText("暂无歌词");
     bindLabel($("now-lyrics-meta"), "textContent", hint);
     if ($("np-lyrics-meta")) bindLabel($("np-lyrics-meta"), "textContent", hint);
     return;
   }
-  $("np-find-lyrics").disabled = onlineFetch;
-  const msg = () => onlineFetch ? uiText("正在查找歌词…") : uiText("正在读取本地歌词...");
+  const msg = () => uiText("正在读取本地歌词...");
   bindLabel($("now-lyrics-meta"), "textContent", msg);
   if ($("np-lyrics-meta")) bindLabel($("np-lyrics-meta"), "textContent", msg);
   try {
@@ -344,17 +409,16 @@ export async function fetchLyricsForTrack(track, onlineFetch = false) {
       source: track.source,
       raw_id: track.raw_id,
       file_path: track.file_path || "",
-      local_only: !onlineFetch,
+      local_only: true,
     });
     if (request !== lyricRequest || state.currentTrack?.id !== track.id) return;
     const best = res.best || {};
     applyLyricsToPlayer(best.lrc || "", best.tlyric || "", uiText(best.source_label) || "");
-    if (!best.lrc && !onlineFetch) {
+    if (!best.lrc) {
       const hint = () => uiText("暂无歌词");
       bindLabel($("now-lyrics-meta"), "textContent", hint);
       if ($("np-lyrics-meta")) bindLabel($("np-lyrics-meta"), "textContent", hint);
-    } else if (!best.lrc && onlineFetch) {
-      showToast(uiText("未在线匹配到该曲目歌词"));
+
     }
   } catch {
     if (request !== lyricRequest || state.currentTrack?.id !== track.id) return;
@@ -366,7 +430,14 @@ export async function fetchLyricsForTrack(track, onlineFetch = false) {
 
 function findOnlineLyrics() {
   if (!state.currentTrack) return showToast(uiText("请先播放一首歌曲"));
-  fetchLyricsForTrack(state.currentTrack, true);
+  const track = state.currentTrack;
+  picker = chooseLyrics(track, candidate => {
+    if (track !== state.currentTrack) return;
+    ++lyricRequest;
+    state.cachedTlyric = "";
+    applyLyricsToPlayer(candidate.lrc, candidate.tlyric, candidate.source_label);
+    showToast(uiText("已加载 {0}", candidate.title));
+  });
 }
 for (const id of ["btn-fetch-online-lrc", "btn-np-fetch-online-lrc", "np-find-lyrics"]) {
   $(id).addEventListener("click", findOnlineLyrics);
@@ -374,7 +445,7 @@ for (const id of ["btn-fetch-online-lrc", "btn-np-fetch-online-lrc", "np-find-ly
 
 function setLyricOffset(seconds) {
   state.lyricOffset = Number(seconds.toFixed(2));
-  saveTrackLyricOffset(state.currentTrack?.id, state.lyricOffset);
+  saved = storeOffset(state.currentTrack, state.lyricOffset);
   refreshLyricOffsetUI();
   syncActiveLyric(audio.currentTime || 0, true);
 }
@@ -383,22 +454,22 @@ document.querySelectorAll("[data-lrc-offset]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const delta = Number(btn.dataset.lrcOffset || 0);
     setLyricOffset((state.lyricOffset || 0) + delta);
-    showToast(uiText("歌词时间已{0} {1}s（当前 {2}{3}s）", delta < 0 ? uiText("提前") : uiText("延后"), Math.abs(delta).toFixed(1), state.lyricOffset > 0 ? "+" : "", state.lyricOffset.toFixed(1)));
   });
 });
 
 document.querySelectorAll("[data-lrc-offset-reset]").forEach((btn) => {
   btn.addEventListener("click", () => {
-    if (!state.lyricOffset) return;
+    if (!state.lyricOffset && saved) return;
     setLyricOffset(0);
-    showToast(uiText("已重置歌词时间偏移为 0.0s"));
   });
 });
 
 $("btn-save-lrc-offset")?.addEventListener("click", async () => {
   const track = state.currentTrack;
   if (!track || track.source !== "local" || !track.file_path || !state.rawLrc) return;
-  const shiftedLrc = shiftLrcTimestamps(state.rawLrc, state.lyricOffset || 0);
+  const original = state.rawLrc;
+  const offset = state.lyricOffset || 0;
+  const shiftedLrc = shiftLrcTimestamps(original, offset);
   try {
     const res = await apiPost("/api/local/metadata", {
       file_path: track.file_path,
@@ -411,8 +482,13 @@ $("btn-save-lrc-offset")?.addEventListener("click", async () => {
       lrc: shiftedLrc,
     });
     if (res.ok) {
-      saveTrackLyricOffset(track.id, 0);
-      applyLyricsToPlayer(shiftedLrc, "", uiText("本地自定义"));
+      const here = state.currentTrack?.id === track.id;
+      const remaining = (here ? state.lyricOffset : loadOffset(track)) - offset;
+      if (!storeOffset(track, Number(remaining.toFixed(2)))) return showToast(uiText("未保存，请重试"));
+      if (here && state.rawLrc === original) {
+        const trans = shiftLrcTimestamps(state.rawTlyric || "", offset);
+        applyLyricsToPlayer(shiftedLrc, trans, uiText("本地自定义"));
+      }
       showToast(uiText("已将调整后的歌词时间轴保存到本地 .lrc"));
     }
   } catch (err) {

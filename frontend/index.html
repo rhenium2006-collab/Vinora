@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vinora</title>
+  <link rel="modulepreload" href="/js/main.js" />
   <link rel="stylesheet" href="/styles/shell.css" />
   <link rel="stylesheet" href="/styles/library.css" />
   <link rel="stylesheet" href="/styles/editor.css" />
@@ -336,7 +337,7 @@
             <div class="view-header">
               <div>
                 <h1>歌词工坊 · 搜索 / 生成 / 翻译</h1>
-                <p class="muted">支持跨平台 LRC 搜索、AI/智能歌词生成、双语逐行翻译与导出</p>
+                <p class="muted">支持跨平台 LRC 搜索、AI/智能歌词生成、逐行翻译与导出</p>
               </div>
             </div>
 
@@ -382,7 +383,7 @@
 
               <div class="studio-card studio-card-wide">
                 <div class="studio-toolbar">
-                  <h3>3. 歌词编辑器 & 双语翻译</h3>
+                  <h3>3. 歌词编辑器 & 翻译</h3>
                   <div class="btn-row">
                     <select id="ly-translate-lang">
                       <option value="zh-CN">翻译为：简体中文</option>
@@ -789,7 +790,7 @@
           </div>
 
           <div id="drawer-live-lyrics" class="drawer-panel active">
-            <div id="now-lyrics-meta" class="lyrics-meta muted">播放任意歌曲即可自动匹配双语歌词</div>
+            <div id="now-lyrics-meta" class="lyrics-meta muted">播放任意歌曲即可自动匹配歌词</div>
             <div id="drawer-lyric-tools" class="lyric-offset-bar">
               <div class="lrc-offset-group">
                 <button type="button" class="btn btn-ghost btn-sm" data-lrc-offset="-0.5" title="歌词提前 0.5 秒">提前 0.5s</button>
@@ -799,7 +800,7 @@
                 <button type="button" class="btn btn-ghost btn-sm" data-lrc-offset="0.5" title="歌词延后 0.5 秒">延后 0.5s</button>
               </div>
               <button type="button" id="btn-fetch-online-lrc" class="btn btn-ghost btn-sm" title="在线拉取当前歌曲的歌词">拉取歌词</button>
-              <button type="button" id="btn-save-lrc-offset" class="btn btn-ghost btn-sm hidden" title="将当前时间偏移写入本地 .lrc">保存偏移</button>
+              <button type="button" id="btn-save-lrc-offset" class="btn btn-ghost btn-sm hidden" title="将当前时间偏移写入本地 .lrc">写入 .lrc 文件</button>
               <button type="button" id="btn-save-lyric-item" class="btn btn-ghost btn-sm hidden" title="保存当前歌词到 App 内歌词库">保存歌词</button>
             </div>
             <div id="lyrics-scroll" class="lyrics-scroll"></div>
@@ -813,6 +814,7 @@
             <div class="drawer-ts-section">
               <div id="drawer-ts-track-name" class="drawer-ts-title">未播放歌曲</div>
               <div id="drawer-ts-track-sub" class="muted" style="font-size:11.5px;">选择一首歌曲后可在此管理其歌词与信息</div>
+              <div id="drawer-lyric-source" class="muted hidden" style="font-size:11.5px;"></div>
               <div class="btn-row" style="margin-top:6px;">
                 <button type="button" id="btn-drawer-save-meta-item" class="btn btn-ghost btn-sm hidden" title="保存当前歌曲的专辑与封面到库">保存专辑与封面</button>
               </div>
@@ -831,7 +833,7 @@
                 <div class="btn-row" style="justify-content:space-between;align-items:center;">
                   <span class="muted" style="font-size:11.5px;">LRC 歌词与位置</span>
                   <div class="btn-row">
-                    <button type="button" id="btn-drawer-translate-toggle" class="btn btn-ghost btn-sm" title="开启或关闭双语歌词翻译">歌词翻译：关</button>
+                    <button type="button" id="btn-drawer-translate-toggle" class="btn btn-ghost btn-sm" title="开启或关闭歌词翻译">歌词翻译：关</button>
                     <button type="button" id="btn-drawer-match-lrc" class="btn btn-ghost btn-sm">在线匹配</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-drawer-lrc-shift="-0.5">-0.5s</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-drawer-lrc-shift="0.5">+0.5s</button>
@@ -1350,52 +1352,49 @@
           <div class="drawer-ts-section">
             <div id="np-ts-track-name" class="drawer-ts-title">未播放歌曲</div>
             <div id="np-ts-track-sub" class="muted" style="font-size:11.5px;">选择一首歌曲后可在此管理其歌词与信息</div>
+              <div id="np-lyric-source" class="muted hidden" style="font-size:11.5px;"></div>
             <div class="btn-row" style="margin-top:8px;">
-              <button type="button" id="btn-np-edit-local" class="btn btn-ghost btn-sm hidden">编辑本地曲目信息</button>
-              <button type="button" id="btn-np-fetch-meta" class="btn btn-ghost btn-sm hidden">拉取专辑与封面</button>
-              <button type="button" id="btn-np-save-meta-item" class="btn btn-ghost btn-sm hidden">保存专辑与封面</button>
+              <button type="button" id="btn-np-edit-local" class="btn btn-ghost btn-sm hidden">编辑曲目</button>
+              <button type="button" id="btn-np-fetch-meta" class="btn btn-ghost btn-sm hidden">查找专辑</button>
+              <button type="button" id="btn-np-save-meta-item" class="btn btn-ghost btn-sm hidden">保存专辑</button>
             </div>
           </div>
           <div class="drawer-ts-section">
-            <div class="field-label" style="margin-bottom:6px;">歌词显示与时间调节</div>
             <div class="lyric-offset-bar np-offset-bar">
               <button type="button" id="btn-np-fetch-online-lrc" class="btn btn-ghost btn-sm" title="在线拉取当前歌曲的歌词">拉取歌词</button>
               <button type="button" id="btn-np-save-lyric-item" class="btn btn-ghost btn-sm hidden" title="保存当前歌词到 App 内歌词库">保存歌词</button>
-              <button type="button" id="btn-np-translate-toggle" class="btn btn-ghost btn-sm" title="开启或关闭双语歌词翻译">歌词翻译：关</button>
+              <button type="button" id="btn-np-translate-toggle" class="btn btn-ghost btn-sm" title="开启或关闭歌词翻译">翻译</button>
               <div class="lrc-size-group">
                 <button type="button" id="btn-np-lyric-smaller" class="btn btn-ghost btn-sm" title="减小歌词字号">A-</button>
                 <span id="np-lyric-size-val" class="muted" style="font-size:11px;min-width:34px;text-align:center;">20px</span>
                 <button type="button" id="btn-np-lyric-larger" class="btn btn-ghost btn-sm" title="增大歌词字号">A+</button>
               </div>
               <div class="lrc-offset-group">
-                <button type="button" class="btn btn-ghost btn-sm" data-lrc-offset="-0.5" title="歌词提前 0.5 秒">提前 0.5s</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-lrc-offset="-0.5" title="歌词提前 0.5 秒">−0.5s</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-lrc-offset="-0.1" title="微调提前 0.1 秒">-0.1s</button>
                 <button type="button" id="np-lrc-offset-val" class="btn btn-sm lrc-offset-reset-btn" data-lrc-offset-reset title="点击重置歌词时间偏移为 0">0.0s</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-lrc-offset="0.1" title="微调延后 0.1 秒">+0.1s</button>
-                <button type="button" class="btn btn-ghost btn-sm" data-lrc-offset="0.5" title="歌词延后 0.5 秒">延后 0.5s</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-lrc-offset="0.5" title="歌词延后 0.5 秒">+0.5s</button>
               </div>
-              <button type="button" id="btn-np-save-lrc-offset" class="btn btn-ghost btn-sm hidden" title="将当前时间偏移写入本地 .lrc">保存偏移</button>
+              <button type="button" id="btn-np-save-lrc-offset" class="btn btn-ghost btn-sm hidden" title="将当前时间偏移写入本地 .lrc">写入 .lrc 文件</button>
             </div>
           </div>
           <div class="drawer-ts-section" style="flex:1;min-height:0;display:flex;flex-direction:column;">
             <div class="tab-group" style="margin-bottom:8px;">
               <button type="button" class="tab active" data-np-lib-tab="lyrics">已保存歌词</button>
-              <button type="button" class="tab" data-np-lib-tab="meta">已保存专辑/封面</button>
+              <button type="button" class="tab" data-np-lib-tab="meta">已存专辑</button>
             </div>
-            <input id="np-saved-lyrics-filter" type="text" placeholder="搜索已保存歌词或专辑封面..." style="margin-bottom:8px;" />
+            <input id="np-saved-lyrics-filter" type="text" placeholder="搜索已保存内容" style="margin-bottom:8px;" />
             <div id="np-saved-lyrics-list" class="lrc-export-local-list" style="max-height:none;flex:1;"></div>
           </div>
         </div>
         <div id="np-visual-settings-pane" class="np-visual-settings-pane hidden" role="region" aria-label="视觉与唱片机自定义">
           <div class="np-style-header">
-            <span>外观</span>
-            <button id="btn-np-style-reset" type="button" class="btn btn-ghost btn-sm">恢复默认</button>
+            <button id="btn-np-save-preset" type="button" class="btn btn-sm">+ 保存当前</button>
+            <button id="btn-np-style-reset" type="button" class="btn btn-ghost btn-sm">重置</button>
           </div>
+      <details name="np-appearance" open><summary>氛围与背景</summary>
       <div class="np-style-group">
-        <div class="np-style-row">
-          <label>氛围</label>
-          <button id="btn-np-save-preset" type="button" class="btn btn-ghost btn-sm" style="padding:3px 8px;font-size:11px;">+ 保存当前</button>
-        </div>
         <div class="np-tint-row" id="np-preset-pills">
           <button type="button" class="chip" data-np-preset="deepsea">深海粒子</button>
           <button type="button" class="chip" data-np-preset="cyber">赛博光环</button>
@@ -1428,8 +1427,41 @@
           <button type="button" class="chip" data-np-tint="mono">极简黑白</button>
         </div>
       </div>
+      </details>
+      <details name="np-appearance"><summary>歌词</summary>
       <div class="np-style-group">
-        <label>频谱</label>
+        <div class="np-style-row"><span>歌词动效</span></div>
+        <div class="np-tint-row" id="np-lyric-anim-pills">
+          <button type="button" class="chip" data-np-lanim="tide">潮汐波纹</button>
+          <button type="button" class="chip" data-np-lanim="gilt">流金唱针</button>
+          <button type="button" class="chip active" data-np-lanim="scale">平滑缩放</button>
+          <button type="button" class="chip" data-np-lanim="none">极简静止</button>
+        </div>
+      </div>
+      <div class="np-style-group">
+        <div class="np-style-row"><span>歌词对齐与景深</span></div>
+        <div class="np-tint-row" id="np-lyric-align-pills">
+          <button type="button" class="chip active" data-np-lalign="left">左对齐</button>
+          <button type="button" class="chip" data-np-lalign="center">居中</button>
+          <button type="button" class="chip" data-np-lalign="right">右对齐</button>
+        </div>
+        <div class="np-tint-row" id="np-lyric-blur-pills" style="margin-top:6px;">
+          <button type="button" class="chip" data-np-lblur="on">景深虚化</button>
+          <button type="button" class="chip active" data-np-lblur="off">全部清晰</button>
+        </div>
+      </div>
+      <div class="np-style-group">
+        <div class="np-style-row"><span>歌词行距</span></div>
+        <div class="np-tint-row" id="np-lyric-gap-pills">
+          <button type="button" class="chip" data-np-lgap="compact">紧凑</button>
+          <button type="button" class="chip active" data-np-lgap="normal">舒适</button>
+          <button type="button" class="chip" data-np-lgap="loose">宽松</button>
+        </div>
+      </div>
+      </details>
+      <details name="np-appearance"><summary>频谱</summary>
+      <div class="np-style-group">
+
         <div class="np-tint-row" id="np-spec-mode-tabs">
           <button type="button" class="chip" data-np-spec="off">关闭</button>
           <button type="button" class="chip active" data-np-spec="sphere">粒子球</button>
@@ -1498,42 +1530,10 @@
         <div class="np-style-row"><span>旋转速度</span><span id="np-rot-speed-val" class="muted">1.0x</span></div>
         <input id="np-rot-speed-range" type="range" min="0" max="3" step="0.1" value="1" />
       </div>
+      </details>
+      <details name="np-appearance"><summary>动画</summary>
       <div class="np-style-group">
-        <div class="np-style-row"><span>歌词动效</span></div>
-        <div class="np-tint-row" id="np-lyric-anim-pills">
-          <button type="button" class="chip" data-np-lanim="gilt">流金唱针</button>
-          <button type="button" class="chip" data-np-lanim="stardust">星屑聚字</button>
-          <button type="button" class="chip" data-np-lanim="tide">潮汐波纹</button>
-          <button type="button" class="chip" data-np-lanim="shutter">暗房显影</button>
-          <button type="button" class="chip active" data-np-lanim="scale">平滑缩放</button>
-          <button type="button" class="chip" data-np-lanim="float">柔和上浮</button>
-          <button type="button" class="chip" data-np-lanim="glow">呼吸微光</button>
-          <button type="button" class="chip" data-np-lanim="spring">弹性跃动</button>
-          <button type="button" class="chip" data-np-lanim="none">极简静止</button>
-        </div>
-      </div>
-      <div class="np-style-group">
-        <div class="np-style-row"><span>歌词对齐与景深</span></div>
-        <div class="np-tint-row" id="np-lyric-align-pills">
-          <button type="button" class="chip active" data-np-lalign="left">左对齐</button>
-          <button type="button" class="chip" data-np-lalign="center">居中</button>
-          <button type="button" class="chip" data-np-lalign="right">右对齐</button>
-        </div>
-        <div class="np-tint-row" id="np-lyric-blur-pills" style="margin-top:6px;">
-          <button type="button" class="chip" data-np-lblur="on">景深虚化</button>
-          <button type="button" class="chip active" data-np-lblur="off">全部清晰</button>
-        </div>
-      </div>
-      <div class="np-style-group">
-        <div class="np-style-row"><span>歌词行距</span></div>
-        <div class="np-tint-row" id="np-lyric-gap-pills">
-          <button type="button" class="chip" data-np-lgap="compact">紧凑</button>
-          <button type="button" class="chip active" data-np-lgap="normal">舒适</button>
-          <button type="button" class="chip" data-np-lgap="loose">宽松</button>
-        </div>
-      </div>
-      <div class="np-style-group">
-        <label>动画</label>
+
         <div class="np-tint-row" id="np-anim-type-pills">
           <button type="button" class="chip active" data-np-anim="fluid">流畅阻尼</button>
           <button type="button" class="chip" data-np-anim="elastic">弹性回弹</button>
@@ -1549,6 +1549,7 @@
         <span>动态流光 / 呼吸动画</span>
         <input id="np-motion-toggle" type="checkbox" checked />
       </label>
+      </details>
         </div>
       </aside>
     </div>

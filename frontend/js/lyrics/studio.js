@@ -43,13 +43,12 @@ $("btn-ly-search").addEventListener("click", async () => {
         }, [
           el("div", {}, [
             el("div", { className: "track-name", textContent: `${c.title} - ${c.artist}` }),
-            el("div", { className: "track-artist", textContent: () => `${uiText(c.source_label)}${c.tlyric ? uiText(" · 含双语翻译") : ""}` }),
+            el("div", { className: "track-artist", textContent: () => `${uiText(c.source_label)}${c.tlyric ? uiText(" · 含翻译") : ""}` }),
           ]),
           el("span", { className: "btn btn-ghost btn-sm", textContent: () => uiText("使用") }),
         ])
       )
     );
-    if (res.best && res.best.lrc) applyLyricsToPlayer(res.best.lrc, res.best.tlyric, uiText(res.best.source_label));
   } catch (err) {
     candEl.replaceChildren(el("p", { className: "muted", textContent: () => uiText("搜词失败: {0}", uiText("请检查连接或文件访问权限后重试。")) }));
   }
@@ -76,16 +75,19 @@ $("btn-ly-generate").addEventListener("click", async () => {
   }
 });
 
-async function translateCurrentLyrics() {
-  const lrc = $("ly-editor-orig").value.trim() || state.rawLrc;
+async function translateCurrentLyrics(player = false) {
+  const track = state.currentTrack;
+  const original = state.rawLrc;
+  const lrc = player ? original : $("ly-editor-orig").value.trim() || original;
   if (!lrc) return showToast(uiText("暂无可翻译的歌词"));
   showToast(uiText("正在翻译歌词..."));
   try {
     const res = await apiPost("/api/lyrics/translate", { lrc, target_lang: $("ly-translate-lang").value });
+    if (track !== state.currentTrack || original !== state.rawLrc) return;
     if (res.tlyric) {
       $("ly-editor-trans").value = res.tlyric;
-      applyLyricsToPlayer(lrc, res.tlyric, res.mode === "ai" ? uiText("AI 翻译") : uiText("双语翻译"));
-      showToast(uiText("歌词翻译完成！"));
+      applyLyricsToPlayer(lrc, res.tlyric, state.lyricSourceLabel || uiText("已同步"));
+      showToast(uiText(state.translationEnabled ? "歌词翻译完成！" : "没有不同的译文"));
     } else {
       showToast(uiText("翻译返回为空"));
     }
@@ -100,14 +102,14 @@ function toggleLyricsTranslation() {
     applyLyricsToPlayer(state.rawLrc, "", state.lyricSourceLabel || uiText("已同步"));
     showToast(uiText("已关闭歌词翻译"));
   } else if (state.cachedTlyric) {
-    applyLyricsToPlayer(state.rawLrc, state.cachedTlyric, state.lyricSourceLabel || uiText("双语翻译"));
+    applyLyricsToPlayer(state.rawLrc, state.cachedTlyric, state.lyricSourceLabel || uiText("翻译"));
     showToast(uiText("已开启歌词翻译"));
   } else {
-    translateCurrentLyrics();
+    translateCurrentLyrics(true);
   }
 }
 
-$("btn-ly-translate").addEventListener("click", translateCurrentLyrics);
+$("btn-ly-translate").addEventListener("click", () => translateCurrentLyrics());
 $("btn-drawer-translate-toggle")?.addEventListener("click", toggleLyricsTranslation);
 $("btn-np-translate-toggle")?.addEventListener("click", toggleLyricsTranslation);
 $("btn-ly-apply-player").addEventListener("click", () => {

@@ -11,6 +11,10 @@ const backdrop = $("np-backdrop");
 const coverBox = $("np-cover-box");
 
 function applyStyle() {
+  // Older saved themes may reference retired lyric effects.
+  if (!["tide", "gilt", "scale", "none"].includes(styleCfg.lyricAnim)) {
+    styleCfg.lyricAnim = styleCfg.lyricAnim === "stardust" ? "tide" : "scale";
+  }
   if (!overlay || !backdrop || !coverBox) return;
   syncNpVisualAccent();
   backdrop.style.setProperty("--np-blur", `${styleCfg.blur}px`);

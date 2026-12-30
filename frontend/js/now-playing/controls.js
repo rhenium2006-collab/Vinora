@@ -247,7 +247,8 @@ document.querySelector(".np-vol-meter-wrap")?.addEventListener("wheel", (e) => {
         if (side === "lyrics") {
           const minLeft = isSurround ? 220 : (Math.round(leftRect?.width || 320) + 120);
           const maxLyricsW = Math.max(240, rect.width - 64 - minLeft);
-          const rawW = Math.round(rect.right - ev.clientX - 32);
+          const rightInset = parseFloat(getComputedStyle(grid).paddingRight);
+          const rawW = Math.round(rect.right - ev.clientX - rightInset - 14);
           const w = Math.max(220, Math.min(maxLyricsW, rawW));
           grid.style.setProperty("--np-lyrics-w", `${w}px`);
           localStorage.setItem("omni_np_lyrics_w", String(w));

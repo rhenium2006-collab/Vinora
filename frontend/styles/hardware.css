@@ -255,15 +255,6 @@ canvas.transfer-stage{position:fixed;top:0;pointer-events:none;z-index:999;filte
 }
 [data-room=tape] #np-queue-col :is(select,input,.tab-group){min-width:0;max-width:100%;box-sizing:border-box}
 [data-room=tape] #np-queue-col .tab-group .tab{white-space:normal;min-width:0;overflow-wrap:anywhere}
-[data-room=tape] #np-track-settings-pane{overflow-y:auto}
-[data-room=tape] #np-track-settings-pane .drawer-ts-section{flex-shrink:0}
-[data-room=tape] #np-track-settings-pane .drawer-ts-section:last-child{flex-basis:230px!important}
-[data-room=tape] #np-track-settings-pane .lrc-offset-group{
-  display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
-}
-[data-room=tape] #np-track-settings-pane .lrc-offset-group .btn{min-width:0;padding:5px 1px}
-[data-room=tape] #np-lrc-offset-val{grid-column:1/-1;grid-row:1}
-[data-room=tape] #np-track-settings-pane .lrc-offset-group :last-child{grid-row:2;grid-column:2}
 #now-playing-overlay[data-room=tape] .room-machine.awaiting-media ~ #np-queue-col{
   opacity:1;pointer-events:auto;
 }
@@ -334,6 +325,11 @@ body:has(#now-playing-overlay.hidden) canvas.transfer-stage{display:none}
   }
   #now-playing-overlay:not([data-room]) #np-grid:not(.queue-collapsed){
     grid-template-columns:minmax(0,1fr) minmax(0,1fr) 12px minmax(0,1fr);
+  }
+  /* Surround modes hide the spectrum spacer. Keep the divider between two panes. */
+  #now-playing-overlay:not([data-room]) #np-grid.disc-surround:not(.queue-collapsed){
+    --np-lyrics-w:52%;
+    grid-template-columns:minmax(0,1fr) 12px clamp(40%,var(--np-lyrics-w),58%);
   }
 }
 #now-playing-overlay:not([data-room=tape]) #np-queue-col{
@@ -478,3 +474,75 @@ html.room-switching::view-transition-new(root) {animation-name:room-in}
   background:#10171cf5;color:#ffce84;border:1px solid #b68b52;border-radius:3px;
   padding:4px 7px;font:600 12px ui-monospace,monospace;white-space:pre;
 }
+
+/* Keep the queue and the library editor outside the player settings theme. */
+#np-queue-col :is(#np-track-settings-pane,#np-visual-settings-pane) {
+  --key-ink:var(--room-ink,#95dfff);
+  --key-face:var(--cap,linear-gradient(#314561,#1c293d));
+  --key-radius:4px;
+  scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--key-ink) 38%,transparent) transparent;
+  font-variant-numeric:tabular-nums;
+}
+#now-playing-overlay:not([data-room]) #np-queue-col :is(#np-track-settings-pane,#np-visual-settings-pane){--key-radius:12px}
+#now-playing-overlay[data-room=cd] #np-queue-col :is(#np-track-settings-pane,#np-visual-settings-pane){--key-radius:2px}
+#now-playing-overlay #np-queue-col :is(#np-track-settings-pane,#np-visual-settings-pane) :is(.btn,.chip,.tab) {
+  font-size:11.5px;font-weight:550;line-height:1.25;min-height:25px;min-width:0;
+  padding:4px 7px;border:1px solid #0006;border-radius:var(--key-radius);
+  background:var(--key-face);color:#f6f3ed;
+  box-shadow:inset 0 1px #fff3,0 1px 2px #0009;white-space:normal;
+}
+#now-playing-overlay #np-queue-col :is(#np-track-settings-pane,#np-visual-settings-pane) :is(.btn,.chip,.tab):hover {filter:brightness(1.22)}
+#now-playing-overlay #np-queue-col :is(#np-track-settings-pane,#np-visual-settings-pane) :is(.btn,.chip,.tab):is(.active,:active,.is-modified),
+#now-playing-overlay #np-queue-col #np-saved-lyrics-list .active .btn:first-child {
+  color:#161616;background:linear-gradient(#fff3,#0002),var(--key-ink);box-shadow:inset 0 1px 3px #0004;
+}
+#np-track-settings-pane {overflow-y:auto}
+#np-track-settings-pane .drawer-ts-section {padding:5px 1px 7px;flex-shrink:0}
+#np-track-settings-pane .drawer-ts-section:last-child {min-height:155px!important}
+#np-ts-track-name {font-size:13px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#np-track-settings-pane :is(.btn-row,.np-offset-bar,.lrc-size-group) {gap:4px;margin:0}
+#np-track-settings-pane .drawer-ts-section>.btn-row {margin-top:5px!important;flex-wrap:wrap}
+#np-track-settings-pane .lrc-size-group {margin-left:auto}
+#np-track-settings-pane .np-offset-bar>.btn {flex:1 0 auto}
+#np-track-settings-pane .timing-preview .btn {justify-self:end}
+#np-track-settings-pane .lrc-offset-group {display:grid;width:100%;grid-template-columns:1fr 1fr 1.15fr 1fr 1fr;gap:3px}
+#now-playing-overlay #np-queue-col #np-track-settings-pane .lrc-offset-group .btn {width:auto;padding:3px 0;white-space:nowrap;border-radius:var(--key-radius)}
+#np-track-settings-pane .timing-preview {padding:5px 6px;gap:3px 5px}
+#np-track-settings-pane .tab-group {display:flex;gap:3px;padding:2px;margin-bottom:5px!important}
+#np-track-settings-pane .tab {flex:1}
+#np-saved-lyrics-filter {font-size:12px;padding:5px 8px;margin-bottom:4px!important}
+#np-saved-lyrics-list {border:0;scrollbar-width:thin}
+#np-saved-lyrics-list .lrc-export-local-item {gap:5px;padding:5px 6px;font-size:12px}
+#np-saved-lyrics-list .badge-qq {display:none}
+#np-saved-lyrics-list .active {background:color-mix(in srgb,var(--key-ink) 9%,transparent);box-shadow:inset 2px 0 var(--key-ink)}
+#np-visual-settings-pane details {flex:none;border-top:1px solid #ffffff20}
+#np-visual-settings-pane summary {cursor:pointer;padding:8px 2px;font-size:12px;font-weight:650;color:var(--key-ink)}
+#np-visual-settings-pane .np-style-group {gap:4px;margin:0 0 8px}
+#np-visual-settings-pane .np-tint-row {gap:4px}
+#np-visual-settings-pane .np-tint-row>.chip {flex:1 0 auto}
+#np-visual-settings-pane :is(#np-preset-pills,#np-lyric-anim-pills,#np-spec-mode-tabs) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(85px,100%),1fr))}
+#np-visual-settings-pane #np-user-presets:empty {display:none}
+#np-visual-settings-pane .np-style-group:has(>.np-style-row + input:only-of-type) {
+  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:10px;
+}
+#np-visual-settings-pane input[type=range] {min-width:0;width:100%;accent-color:var(--key-ink)}
+#np-visual-settings-pane .np-style-row {gap:4px}
+#np-track-settings-pane .drawer-ts-section:first-child:has(#btn-np-save-meta-item:not(.hidden)) {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:center;
+}
+#np-track-settings-pane .drawer-ts-section:first-child:has(#btn-np-save-meta-item:not(.hidden)) .btn-row {
+  grid-column:2;grid-row:1/3;margin:0!important;
+}
+#np-ts-track-sub {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np-visual-settings-pane #np-tint-pills {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+
+dialog.lyrics-picker{margin:auto;width:min(540px,92vw);max-height:80vh;overflow:auto;background:#191d24;color:#f5f6fa;border:1px solid #ffffff30;border-radius:16px;padding:20px;box-shadow:0 24px 80px #0008}
+.lyrics-picker::backdrop{background:#080b1099}
+.lyrics-picker header,.lyrics-picker form{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lyrics-picker input{min-width:0;width:0;flex:2;padding:9px;background:#ffffff0b;color:inherit;border:1px solid #ffffff30;border-radius:7px}
+.lyrics-picker input+input{flex:1}
+.lyrics-picker section{margin-top:16px}
+.lyrics-picker article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;border-top:1px solid #ffffff22;padding:14px 0}
+.lyrics-picker article button{grid-row:1/3;grid-column:2;align-self:center}
+.lyrics-picker small{color:#94d8ff}
+.lyrics-picker p{white-space:pre-line;color:#bdc4cf;font-size:13px;line-height:1.55;margin:6px 0 12px;overflow-wrap:anywhere}

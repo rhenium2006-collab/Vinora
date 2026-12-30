@@ -5,7 +5,7 @@ import { apiGet, apiPost } from "../core/api.js";
 import { loadLocalTracks } from "./local.js";
 import { openTrackInfoEditor } from "./editor.js";
 import { updatePlayerSubLinks, saveLastPlaybackSession } from "../player/playback.js";
-import { saveTrackLyricOffset, applyLyricsToPlayer } from "../lyrics/sync.js";
+import { applyLyricsToPlayer } from "../lyrics/sync.js";
 import { syncNowPlayingTrackUI } from "../now-playing/controls.js";
 import {
   refreshTrackSettings,
@@ -176,7 +176,6 @@ export function openOnlineMetaPicker(targetTrack, opts = {}) {
         updatePlayerSubLinks(track);
         syncNowPlayingTrackUI(track);
         if (withLyrics && fetchedLrc) {
-          saveTrackLyricOffset(track.id, 0);
           applyLyricsToPlayer(fetchedLrc, fetchedTlyric, uiText(cand.source_label) || cand.source || uiText("在线歌词"));
         }
         saveLastPlaybackSession();

@@ -1,3 +1,4 @@
+import { chooseLyrics } from "../lyrics/picker.js";
 import { bindLabel, artistLabel, uiText } from "../core/i18n.js";
 import { state, $ } from "../core/state.js";
 import { el, showToast } from "../core/ui.js";
@@ -5,7 +6,7 @@ import { apiPost } from "../core/api.js";
 import { loadLocalTracks } from "./local.js";
 import { getSavedLyricsList, setSavedLyricsList } from "./editor.js";
 import { updatePlayerSubLinks, saveLastPlaybackSession } from "../player/playback.js";
-import { shiftLrcTimestamps, saveTrackLyricOffset, applyLyricsToPlayer } from "../lyrics/sync.js";
+import { shiftLrcTimestamps, applyLyricsToPlayer } from "../lyrics/sync.js";
 import { syncNowPlayingTrackUI } from "../now-playing/controls.js";
 import { getSavedMetaList, setSavedMetaList } from "./metadata.js";
 
@@ -80,18 +81,12 @@ $("btn-drawer-match-lrc")?.addEventListener("click", async () => {
   const title = $("drawer-edit-title")?.value.trim() || state.currentTrack?.title || "";
   const artist = $("drawer-edit-artist")?.value.trim() || state.currentTrack?.artist || "";
   if (!title) return showToast(uiText("请先填写歌曲名"));
-  showToast(uiText("正在在线匹配歌词..."));
-  try {
-    const res = await apiPost("/api/lyrics/search", { title, artist });
-    if (res?.best?.lrc) {
-      if ($("drawer-edit-lrc")) $("drawer-edit-lrc").value = res.best.lrc;
-      showToast(uiText("已匹配歌词（{0}），点击保存修改生效", uiText(res.best.source_label) || res.best.source));
-    } else {
-      showToast(uiText("未匹配到歌词"));
-    }
-  } catch (err) {
-    showToast(uiText("匹配失败: {0}", uiText("请检查连接或文件访问权限后重试。")));
-  }
+  const track = state.currentTrack;
+  chooseLyrics({title, artist}, candidate => {
+    if (state.currentTrack !== track) return;
+    if ($("drawer-edit-lrc")) $("drawer-edit-lrc").value = candidate.lrc;
+    showToast(uiText("已匹配歌词（{0}），点击保存修改生效", uiText(candidate.source_label)));
+  });
 });
 
 document.querySelectorAll("[data-drawer-lrc-shift]").forEach((btn) => {
@@ -141,7 +136,6 @@ $("btn-drawer-save-local")?.addEventListener("click", async () => {
       }
       syncNowPlayingTrackUI(track);
       saveLastPlaybackSession();
-      saveTrackLyricOffset(track.id, 0);
       applyLyricsToPlayer(lrc, "", lrc.trim() ? uiText("本地自定义") : "");
       loadLocalTracks();
       showToast(uiText("本地曲目信息与歌词已保存"));
@@ -316,8 +310,7 @@ function renderTrackSettingsInto({ titleEl, subEl, editBtn, fetchMetaBtn, listEl
                 map[state.currentTrack.id] = item.id;
                 localStorage.setItem("omni_applied_lyrics_map", JSON.stringify(map));
               } catch {}
-              saveTrackLyricOffset(state.currentTrack.id, 0);
-              applyLyricsToPlayer(item.lrc || "", item.tlyric || "", uiText(item.source_label) || uiText("已保存歌词"));
+              applyLyricsToPlayer(item.lrc || "", item.tlyric || "", item.lyric_source || uiText("已保存歌词"));
               if (state.currentTrack.source === "local" && state.currentTrack.file_path) {
                 try {
                   await apiPost("/api/local/metadata", {
@@ -365,17 +358,14 @@ export async function saveOnlineTrackLyricsToLibrary(sourceTrack, preloadedLrc =
   if (!lrcText && state.currentTrack?.id === sourceTrack.id && state.rawLrc) {
     lrcText = state.rawLrc;
   }
+  let selected;
   if (!lrcText) {
-    showToast(uiText("正在获取歌词内容..."));
-    try {
-      const res = await apiPost("/api/lyrics/search", {
-        title: sourceTrack.title || "",
-        artist: sourceTrack.artist || "",
-        source: sourceTrack.source || "",
-        raw_id: sourceTrack.raw_id || "",
-      });
-      lrcText = res?.best?.lrc || (res?.candidates || [])[0]?.lrc || "";
-    } catch {}
+    selected = await new Promise(resolve => {
+      const dialog = chooseLyrics(sourceTrack, resolve);
+      dialog.addEventListener("close", () => resolve(null), {once:true});
+    });
+    if (!selected) return;
+    lrcText = selected.lrc;
   }
   if (!lrcText || !lrcText.trim()) {
     showToast(uiText("该歌曲暂无可保存的歌词"));
@@ -391,6 +381,10 @@ export async function saveOnlineTrackLyricsToLibrary(sourceTrack, preloadedLrc =
     source: sourceTrack.source || "online",
     source_label: sourceTrack.source_label || sourceTrack.source || uiText("在线歌词"),
     lrc: lrcText,
+    lyric_source: selected?.source_label || (sourceTrack.id === state.currentTrack?.id && lrcText === state.rawLrc
+      ? state.lyricSourceLabel : ""),
+    tlyric: selected ? selected.tlyric || "" : sourceTrack.id === state.currentTrack?.id && lrcText === state.rawLrc
+      ? state.rawTlyric || state.cachedTlyric || "" : "",
     savedAt: Date.now(),
   };
   const next = [entry, ...list.filter((x) => x.id !== key)];

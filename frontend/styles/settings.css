@@ -173,3 +173,27 @@
 }
 .language-picker select { width: 100%; min-width: 0; }
 :lang(en).sys-nav-item { padding-inline: 8px; }
+
+/* Keep artwork visible through the settings fields. */
+#view-settings {
+  --field-tint: rgba(15, 29, 51, .42);
+  --field-edge: rgba(255, 255, 255, .27);
+}
+html[data-ink="dark"] #view-settings {
+  --field-tint: rgba(255, 255, 255, .62);
+  --field-edge: rgba(25, 46, 72, .24);
+}
+#view-settings :is(input[type="text"], input[type="password"], input[type="search"], input[type="url"], select, textarea) {
+  background-color: var(--field-tint);
+  color: var(--text);
+  border: 1px solid var(--field-edge);
+  border-radius: 8px;
+  box-shadow: inset 0 1px 2px #00133012;
+  transition: border-color .15s, box-shadow .15s;
+}
+#view-settings :is(input, textarea)::placeholder {color: currentColor; opacity: .78}
+#view-settings :is(input, select, textarea):focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+#view-settings .language-picker select {padding: 6px 10px}

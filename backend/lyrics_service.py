@@ -149,7 +149,8 @@ def search_lyrics(title: str, artist: str = "", source: str = "", raw_id: str = 
             return out
 
         with ThreadPoolExecutor(max_workers=3) as pool:
-            f_lrclib = pool.submit(search_lrclib, title, artist)
+            # Artist aliases in video titles may be localized. Keep a title-only fallback.
+            f_lrclib = pool.submit(search_lrclib, title, "" if re.search(r"[a-zA-Z]", title) and re.search(r"[一-鿿]", artist) else artist)
             f_ne = pool.submit(_fetch_netease_by_query)
             f_qq = pool.submit(_fetch_qq_by_query)
             for fut in (f_ne, f_qq, f_lrclib):
@@ -159,6 +160,18 @@ def search_lyrics(title: str, artist: str = "", source: str = "", raw_id: str = 
                             candidates.append(item)
                 except Exception:
                     pass
+
+    if not source:
+        def rank(item):
+            name = _clean_title_for_match(item.get("title"))
+            singer = _clean_title_for_match(item.get("artist"))
+            wanted = _clean_title_for_match(artist)
+            return (
+                name == _clean_title_for_match(title),
+                bool(wanted and wanted in singer),
+                bool(LRC_LINE_RE.match(item["lrc"].lstrip())),
+            )
+        candidates.sort(key=rank, reverse=True)
 
     best = candidates[0] if candidates else {"source": "none", "source_label": "无", "lrc": "", "tlyric": ""}
     return {

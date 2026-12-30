@@ -1,8 +1,10 @@
 import Cocoa
+import QuartzCore
 import WebKit
 import UniformTypeIdentifiers
 
 class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
+    private var launchCover: NSView?
     var fullFrame: NSRect?
     var window: NSWindow!
     var webView: WKWebView!
@@ -20,7 +22,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         startBackendServer()
         setupMenu()
         setupWindow()
-        loadAppWithRetry(attemptsLeft: 80)
+        loadAppWithRetry(attemptsLeft: 96)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -75,6 +77,74 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         }
     }
 
+    private func launchRecord() -> NSView {
+        let view = NSView(frame: NSRect(x: 0, y: 0, width: 144, height: 144))
+        view.wantsLayer = true
+        view.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            view.widthAnchor.constraint(equalToConstant: 144),
+            view.heightAnchor.constraint(equalToConstant: 144)
+        ])
+        let disc = CAGradientLayer()
+        disc.frame = view.bounds
+        disc.cornerRadius = 72
+        disc.type = .conic
+        disc.startPoint = CGPoint(x: 0.5, y: 0.5)
+        disc.endPoint = CGPoint(x: 0.9, y: 1)
+        let black = NSColor(white: 0.045, alpha: 1).cgColor
+        let sheen = NSColor(srgbRed: 0.29, green: 0.33, blue: 0.41, alpha: 1).cgColor
+        disc.colors = [black, black, sheen, black, black, sheen, black, black]
+        disc.locations = [0, 0.09, 0.18, 0.29, 0.59, 0.68, 0.79, 1]
+        disc.borderWidth = 1
+        disc.borderColor = NSColor.white.withAlphaComponent(0.28).cgColor
+        disc.shadowColor = NSColor.systemIndigo.cgColor
+        disc.shadowOpacity = 0.32
+        disc.shadowRadius = 24
+        disc.shadowOffset = CGSize(width: 0, height: -5)
+        view.layer?.addSublayer(disc)
+
+        // Static highlights and grooves keep the light fixed as the label spins.
+        let grooves = CGMutablePath()
+        for r in stride(from: 3, through: 45, by: 2) where r != 17 && r != 33 {
+            grooves.addEllipse(in: view.bounds.insetBy(dx: CGFloat(r), dy: CGFloat(r)))
+        }
+        let rings = CAShapeLayer()
+        rings.path = grooves
+        rings.fillColor = nil
+        rings.strokeColor = NSColor.white.withAlphaComponent(0.16).cgColor
+        rings.lineWidth = 0.55
+        disc.addSublayer(rings)
+        let label = CAGradientLayer()
+        label.frame = view.bounds.insetBy(dx: 49, dy: 49)
+        label.cornerRadius = 23
+        label.colors = [NSColor.systemCyan.cgColor, NSColor.systemIndigo.cgColor]
+        label.endPoint = CGPoint(x: 1, y: 1)
+        label.startPoint = .zero
+        disc.addSublayer(label)
+        for (i, h) in [3, 7, 10, 6, 3].enumerated() {
+            let bar = CALayer()
+            bar.frame = CGRect(x: 14 + i * 4, y: 35 - h / 2, width: 2, height: h)
+            bar.cornerRadius = 1
+            bar.backgroundColor = NSColor.white.cgColor
+            label.addSublayer(bar)
+        }
+        let spindle = CALayer()
+        spindle.frame = label.bounds.insetBy(dx: 20, dy: 20)
+        spindle.cornerRadius = 3
+        spindle.backgroundColor = black
+        spindle.borderWidth = 0.75
+        spindle.borderColor = NSColor.white.cgColor
+        label.addSublayer(spindle)
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+            spin.byValue = -2 * Double.pi
+            spin.duration = 1.8
+            spin.repeatCount = .infinity
+            label.add(spin, forKey: "turn")
+        }
+        return view
+    }
+
     private func setupWindow() {
         let frame = NSRect(x: 0, y: 0, width: 1420, height: 900)
         window = NSWindow(
@@ -109,6 +179,29 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         webView.autoresizingMask = [.width, .height]
 
         window.contentView = webView
+        let cover = NSView(frame: webView.bounds)
+        cover.autoresizingMask = [.width, .height]
+        cover.wantsLayer = true
+        cover.layer?.backgroundColor = window.backgroundColor.cgColor
+        let title = NSTextField(labelWithString: "Vinora")
+        title.font = .systemFont(ofSize: 28, weight: .semibold)
+        title.textColor = .white
+        let record = launchRecord()
+        let status = NSTextField(labelWithString: label("Loading…", "正在加载…"))
+        status.textColor = .secondaryLabelColor
+        let stack = NSStackView(views: [record, title, status])
+        stack.setCustomSpacing(5, after: title)
+        stack.orientation = .vertical
+        stack.alignment = .centerX
+        stack.spacing = 14
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        cover.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: cover.centerYAnchor)
+        ])
+        webView.addSubview(cover)
+        launchCover = cover
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -123,22 +216,40 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 DispatchQueue.main.async {
                     if let appUrl = URL(string: "http://127.0.0.1:\(self.port)/") {
                         self.webView.load(URLRequest(url: appUrl))
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
+                            self?.startupFailed()
+                        }
                     }
                 }
             } else if attemptsLeft > 0 {
-                DispatchQueue.global().asyncAfter(deadline: .now() + 0.25) {
+                DispatchQueue.global().asyncAfter(deadline: .now() + (attemptsLeft > 76 ? 0.05 : 0.25)) {
                     self.loadAppWithRetry(attemptsLeft: attemptsLeft - 1)
                 }
             } else {
                 DispatchQueue.main.async {
-                    let alert = NSAlert()
-                    alert.messageText = self.label("Vinora could not start.", "Vinora 无法启动。")
-                    alert.informativeText = self.label("Close other copies of Vinora and reopen the app.", "请关闭其他 Vinora 实例后重新打开。")
-                    alert.runModal()
+                    self.startupFailed()
                 }
             }
         }
         task.resume()
+    }
+
+    func webView(_ view: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if view === webView { startupFailed() }
+    }
+
+    func webView(_ view: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if view === webView { startupFailed() }
+    }
+
+    private func startupFailed() {
+        guard let cover = launchCover else { return }
+        cover.removeFromSuperview()
+        launchCover = nil
+        let alert = NSAlert()
+        alert.messageText = self.label("Vinora could not start.", "Vinora 无法启动。")
+        alert.informativeText = self.label("Close other copies of Vinora and reopen the app.", "请关闭其他 Vinora 实例后重新打开。")
+        alert.runModal()
     }
 
     private var useChinese = UserDefaults.standard.string(forKey: "vinora_language") == "zh-CN"
@@ -210,6 +321,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let dict = message.body as? [String: Any],
               let action = dict["action"] as? String else { return }
+
+        if action == "homeReady", message.webView === webView, message.frameInfo.isMainFrame {
+            launchCover?.removeFromSuperview()
+            launchCover = nil
+            return
+        }
 
         if action == "setLanguage" {
             useChinese = dict["language"] as? String == "zh-CN"

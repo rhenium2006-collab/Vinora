@@ -198,3 +198,20 @@ html[data-ink="dark"] .saved-lyrics-picker {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.timing-preview:not([hidden]) {
+  flex:1 0 100%;min-width:0;display:grid;
+  grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;
+  background:#0003;border-radius:6px;padding:7px 9px;font-size:12px;
+}
+.timing-preview strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.timing-preview span {font-variant-numeric:tabular-nums;color:var(--room-ink,currentColor)}
+.timing-preview small {text-align:right;opacity:.85;font-size:11px}
+.timing-preview small.error {color:#ff927d}
+.timing-preview .btn {padding:3px 6px}
+.timing-preview i:not([hidden]) {
+  grid-column:1/-1;height:3px;background:var(--room-ink,#e7aa62);transform-origin:left;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .timing-preview i {transition:transform .12s linear}
+}

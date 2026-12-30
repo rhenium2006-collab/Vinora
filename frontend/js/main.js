@@ -51,3 +51,5 @@ async function init() {
 }
 
 init();
+// The shell can be used while the library and playback session load.
+requestAnimationFrame(() => window.webkit?.messageHandlers?.omniNative?.postMessage({action:"homeReady"}));
