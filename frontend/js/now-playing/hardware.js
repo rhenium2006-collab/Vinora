@@ -18,7 +18,13 @@ export function setupHardware(shell,paint){
     else if(typeof saved[c.id]==="string")c.value=saved[c.id];
     c.addEventListener("input",apply);
   }
-  function apply(){
+  function apply(event){
+    const scenes={day:["#fff5e2","1.1","0.9"],dusk:["#ffb174","0.85","0.7"],moon:["#91baff","0.55","0.55"]};
+    const scene=$("deck-scene");
+    const fields=[$("deck-tint"),$("deck-brightness"),$("deck-reflection")];
+    if(event?.target===scene && scenes[scene.value])
+      fields.forEach((field,i)=>field.value=scenes[scene.value][i]);
+    if(fields.includes(event?.target))scene.value="custom";
     const values={};
     for(const c of controls){
       const name=c.id.slice(5);
@@ -154,10 +160,19 @@ export function setupHardware(shell,paint){
     context??=new AudioContext();
     if(context.state==="suspended")context.resume();
     const src=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
-    src.buffer=context.createBuffer(1,Math.ceil(context.sampleRate*.045),context.sampleRate);
+    const tray=shell.dataset.room==="cd" && e.target.closest("#deck-cd,[data-part=tray]");
+    src.buffer=context.createBuffer(1,Math.ceil(context.sampleRate*(tray ? .53:.045)),context.sampleRate);
     const samples=src.buffer.getChannelData(0);
     for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*Math.exp(-i*110/context.sampleRate);
     filter.type="bandpass";filter.frequency.value=1750;gain.gain.value=.25*audio.volume;
+    if(tray){
+      for(let i=0;i<samples.length;i++){
+        const t=i/context.sampleRate;
+        samples[i]+=(Math.random()*2-1)*(.085*Math.sin(Math.PI*t/.53)+.7*Math.exp(-Math.abs(t-.47)*95));
+      }
+      filter.frequency.setValueAtTime(680,context.currentTime);
+      filter.frequency.linearRampToValueAtTime(options.cdOpen?340:1300,context.currentTime+.46);
+    }
     src.connect(filter).connect(gain).connect(context.destination);src.start();
   });
   shell.addEventListener("pointermove",wake,{passive:true});

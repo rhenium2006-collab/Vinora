@@ -193,6 +193,8 @@ function setRoom(key, persist = true) {
     button.setAttribute("aria-pressed", String(button.dataset.roomChoice === key));
   }
   if(changed)overlay.dispatchEvent(new Event("show-queue"));
+  const transport = key === "tape" ? $("tape-transport") : $("deck-tools");
+  transport.prepend($("rewind"), $("deck-side"), $("forward"));
   hardware.change();
   generation++;
   model?.dispose();

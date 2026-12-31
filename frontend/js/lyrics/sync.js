@@ -377,6 +377,42 @@ $("np-write-lyrics").addEventListener("click", () => {
 });
 
 let lyricRequest = 0;
+function choiceKey(track) {
+  const id = track.id ?? track.file_path ?? track.raw_id;
+  return id == null ? null : "vinora_lrc:" + JSON.stringify([track.source, id]);
+}
+export function chooseForTrack(lrc, translation = "", source = "") {
+  ++lyricRequest;
+  state.cachedTlyric = "";
+  applyLyricsToPlayer(lrc, translation, source);
+  try {
+    const key = choiceKey(state.currentTrack);
+    if (!key) throw Error();
+    if (lrc.trim()) localStorage.setItem(key, JSON.stringify([lrc,translation,source]));
+    else localStorage.removeItem(key);
+    return true;
+  } catch { showToast(uiText("未能记住歌词")); return false; }
+}
+async function importFile(file) {
+  const track = state.currentTrack;
+  if (!track) return showToast(uiText("请先播放一首歌曲"));
+  try {
+    if (!file || file.size > 1048576 || !/\.lrc$/i.test(file.name)) throw Error();
+    const text = await file.text();
+    if (track !== state.currentTrack) return;
+    if (!/\[\d+:\d\d(?:[.:]\d+)?\].*\S/.test(text)) throw Error();
+    if (chooseForTrack(text, "", file.name)) showToast(uiText("已导入歌词"));
+  } catch { showToast(uiText("请选择有效的 LRC 文件")); }
+}
+const drop = $("drop-lrc"), input = $("track-lrc");
+drop.onclick = () => input.click();
+input.onchange = () => { importFile(input.files[0]); input.value = ""; };
+drop.ondragover = e => e.preventDefault();
+drop.ondrop = e => {
+  e.preventDefault();
+  e.stopPropagation();
+  importFile(e.dataTransfer.files[0]);
+};
 let picker;
 export async function fetchLyricsForTrack(track) {
   picker?.close();
@@ -384,6 +420,11 @@ export async function fetchLyricsForTrack(track) {
   applyLyricsToPlayer("", "", "");
   $("np-find-lyrics").disabled = false;
   if (!track) return;
+  try {
+    const key = choiceKey(track);
+    const choice = key && JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(choice) && choice[0]) return applyLyricsToPlayer(...choice);
+  } catch { /* Continue with the library. */ }
   if (track.source !== "local") {
     let selected;
     try { selected = JSON.parse(localStorage.getItem("omni_applied_lyrics_map") || "{}")[track.id]; } catch {}
@@ -433,9 +474,7 @@ function findOnlineLyrics() {
   const track = state.currentTrack;
   picker = chooseLyrics(track, candidate => {
     if (track !== state.currentTrack) return;
-    ++lyricRequest;
-    state.cachedTlyric = "";
-    applyLyricsToPlayer(candidate.lrc, candidate.tlyric, candidate.source_label);
+    if (!chooseForTrack(candidate.lrc, candidate.tlyric, candidate.source_label)) return;
     showToast(uiText("已加载 {0}", candidate.title));
   });
 }
@@ -487,7 +526,7 @@ $("btn-save-lrc-offset")?.addEventListener("click", async () => {
       if (!storeOffset(track, Number(remaining.toFixed(2)))) return showToast(uiText("未保存，请重试"));
       if (here && state.rawLrc === original) {
         const trans = shiftLrcTimestamps(state.rawTlyric || "", offset);
-        applyLyricsToPlayer(shiftedLrc, trans, uiText("本地自定义"));
+        chooseForTrack(shiftedLrc, trans, uiText("本地自定义"));
       }
       showToast(uiText("已将调整后的歌词时间轴保存到本地 .lrc"));
     }

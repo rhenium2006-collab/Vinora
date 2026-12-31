@@ -46,6 +46,15 @@ document.addEventListener("keydown", (e) => {
 });
 
 export function switchView(viewName, opts = {}) {
+  const bridge = window.webkit?.messageHandlers?.omniNative;
+  if (viewName === "settings" && bridge && !opts.authenticated) {
+    window.vinoraOpenSettings = () => {
+      delete window.vinoraOpenSettings;
+      switchView(viewName, {...opts, authenticated:true});
+    };
+    bridge.postMessage({action:"settings"});
+    return;
+  }
   const cur = state.currentNavEntry;
   const nextPlId = viewName === "playlist" ? state.activePlaylistId : null;
   const nextAlTitle = viewName === "album" ? (opts.albumTrack?.album || state.currentAlbum?.title || null) : null;

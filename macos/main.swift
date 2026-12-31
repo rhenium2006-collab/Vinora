@@ -1,3 +1,5 @@
+import SwiftUI
+import LocalAuthentication
 import Cocoa
 import QuartzCore
 import WebKit
@@ -258,6 +260,144 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         useChinese ? chinese : english
     }
 
+    private lazy var status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let defaults = UserDefaults.standard
+    private let listening = ListeningState()
+    private let popover = NSPopover()
+    private var checking = false
+
+    private func statusMenu() {
+        listening.chinese = useChinese
+        listening.locked = defaults.bool(forKey:"lockSettings")
+        listening.daily = !defaults.bool(forKey:"skipUpdates")
+        guard popover.contentViewController == nil else { return }
+        status.button?.image = NSImage(systemSymbolName:"waveform", accessibilityDescription:"Vinora")
+        status.button?.target = self
+        status.button?.action = #selector(showListeningPanel)
+        popover.behavior = .transient
+        let panel = ListeningPanel(player:listening, command:{ [weak self] in self?.control($0) },
+            seek:{ [weak self] fraction, generation in
+                self?.webView?.callAsyncJavaScript("window.vinoraSeek(fraction, generation)",
+                    arguments:["fraction":fraction, "generation":generation], in:nil, in:.page, completionHandler:nil)
+            },
+            volumeChanged:{ [weak self] value in
+                self?.webView?.evaluateJavaScript("window.vinoraVolume?.(\(value))")
+            })
+        popover.contentViewController = NSHostingController(rootView:panel)
+    }
+
+    @objc private func showListeningPanel() {
+        guard let button = status.button else { return }
+        if popover.isShown { popover.performClose(nil); return }
+        popover.contentSize = popover.contentViewController!.view.fittingSize
+        popover.show(relativeTo:button.bounds, of:button, preferredEdge:.minY)
+    }
+
+    private func control(_ command: String) {
+        if command == "daily" { toggleDaily(); return }
+        if command == "lock" { popover.performClose(nil); toggleLock(); return }
+        if command == "check" { popover.performClose(nil); manualCheck(); return }
+        switch command {
+        case "releases":
+            popover.performClose(nil)
+            NSWorkspace.shared.open(URL(string:"https://github.com/rhenium2006-collab/Vinora/releases")!)
+            return
+        case "about":
+            popover.performClose(nil)
+            NSApp.activate(ignoringOtherApps:true)
+            NSApp.orderFrontStandardAboutPanel(nil)
+            return
+        case "menuSettings":
+            popover.performClose(nil)
+            let pane: String
+            if #available(macOS 13, *) {
+                pane = "com.apple.ControlCenter-Settings.extension"
+            } else {
+                pane = "com.apple.preference.dock"
+            }
+            NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:" + pane)!)
+            return
+        case "quit":
+            NSApp.terminate(nil)
+            return
+        default: break
+        }
+        if command == "mini" || command == "open" {
+            popover.performClose(nil)
+            NSApp.activate(ignoringOtherApps:true)
+            window.makeKeyAndOrderFront(nil)
+            if command == "mini" {
+                webView.evaluateJavaScript("""
+                (() => {
+                  const panel = document.getElementById('now-playing-overlay');
+                  if(panel.classList.contains('deck-mini')) return document.getElementById('deck-expand').click();
+                  if(panel.classList.contains('hidden')) document.getElementById('btn-open-now-playing').click();
+                  if(!panel.dataset.room) document.querySelector('[data-room-choice="vinyl"]').click();
+                  document.getElementById('deck-mini').click();
+                })()
+                """)
+            }
+        } else {
+            guard ["btn-prev", "btn-play", "btn-next"].contains(command) else { return }
+            webView.callAsyncJavaScript("document.getElementById(id).click()",
+                arguments: ["id": command], in: nil, in: .page) { result in
+                if case .failure(let error) = result { NSLog("Transport failed: %@", error.localizedDescription) }
+            }
+        }
+    }
+
+    private func authenticate(_ done: @escaping () -> Void) {
+        let context = LAContext()
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason:label("Access Vinora settings","访问 Vinora 设置")) { success, _ in
+            if success { DispatchQueue.main.async { done() } }
+        }
+    }
+
+    @objc private func toggleLock() {
+        authenticate {
+            self.defaults.set(!self.defaults.bool(forKey:"lockSettings"), forKey:"lockSettings")
+            self.statusMenu()
+        }
+    }
+
+    @objc private func toggleDaily() {
+        defaults.set(!defaults.bool(forKey:"skipUpdates"), forKey:"skipUpdates")
+        statusMenu()
+    }
+
+    @objc private func manualCheck() { checkUpdates(manual:true) }
+    private func checkUpdates(manual:Bool = false) {
+        let now = Date().timeIntervalSince1970
+        guard !checking, manual || (!defaults.bool(forKey:"skipUpdates") && now - defaults.double(forKey:"lastChecked") > 86400) else { return }
+        checking = true
+        let url = URL(string:"https://api.github.com/repos/rhenium2006-collab/Vinora/releases/latest")!
+        URLSession.shared.dataTask(with:URLRequest(url:url, timeoutInterval:12)) { data, _, _ in
+            DispatchQueue.main.async {
+                self.checking = false
+                let alert = NSAlert()
+                guard let data = data, let json = try? JSONSerialization.jsonObject(with:data) as? [String:Any],
+                      let tag = json["tag_name"] as? String,
+                      tag.range(of:"^v?[0-9]+[.][0-9]+[.][0-9]+$", options:.regularExpression) != nil,
+                      let current = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String else {
+                    if manual { alert.messageText = self.label("Update check failed","检查更新失败"); alert.runModal() }
+                    return
+                }
+                self.defaults.set(now,forKey:"lastChecked")
+                if current.compare(tag.replacingOccurrences(of:"v",with:""), options:.numeric) == .orderedAscending {
+                    alert.messageText = self.label("Available on GitHub","GitHub 有新版本") + " · " + tag
+                    alert.addButton(withTitle:self.label("View Release","查看版本"))
+                    alert.addButton(withTitle:self.label("Later","稍后"))
+                    if alert.runModal() == .alertFirstButtonReturn {
+                        NSWorkspace.shared.open(URL(string:"https://github.com/rhenium2006-collab/Vinora/releases/latest")!)
+                    }
+                } else if manual {
+                    alert.messageText = self.label("Vinora is up to date","Vinora 已是最新版本")
+                    alert.runModal()
+                }
+            }
+        }.resume()
+    }
+
     private func setupMenu() {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
@@ -284,6 +424,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         editMenuItem.submenu = editMenu
 
         NSApp.mainMenu = mainMenu
+        statusMenu()
     }
 
     // MARK: - WKUIDelegate (Support alert / confirm / prompt if ever called)
@@ -322,6 +463,38 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         guard let dict = message.body as? [String: Any],
               let action = dict["action"] as? String else { return }
 
+        if message.webView === webView, message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == "127.0.0.1" {
+            if action == "listeningProgress", let seconds = dict["seconds"] as? Double,
+               let duration = dict["duration"] as? Double, let generation = dict["generation"] as? Int {
+                listening.timeline = Timeline(seconds:seconds, duration:duration, generation:generation)
+                return
+            }
+            if action == "listeningRoom", let room = dict["room"] as? String {
+                listening.room = room
+                return
+            }
+            if action == "listeningState" {
+                listening.title = dict["title"] as? String ?? ""
+                listening.artist = dict["artist"] as? String ?? ""
+                listening.playing = dict["playing"] as? Bool == true
+                if !listening.adjusting, let volume = dict["volume"] as? Double {
+                    listening.volume = min(1, max(0, volume))
+                }
+                if dict["clearCover"] as? Bool == true { listening.cover = nil }
+                return
+            }
+            if action == "listeningCover", let encoded = dict["image"] as? String,
+               encoded.count < 150000, let data = Data(base64Encoded:encoded) {
+                listening.cover = NSImage(data:data)
+                return
+            }
+            if action == "settings" {
+                let open = { self.webView.evaluateJavaScript("window.vinoraOpenSettings?.()", completionHandler:nil) }
+                if defaults.bool(forKey:"lockSettings") { authenticate(open) } else { open() }
+                return
+            }
+            if action == "homeReady" { checkUpdates() }
+        }
         if action == "homeReady", message.webView === webView, message.frameInfo.isMainFrame {
             launchCover?.removeFromSuperview()
             launchCover = nil

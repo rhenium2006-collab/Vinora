@@ -6,7 +6,7 @@ import { apiPost } from "../core/api.js";
 import { loadLocalTracks } from "./local.js";
 import { getSavedLyricsList, setSavedLyricsList } from "./editor.js";
 import { updatePlayerSubLinks, saveLastPlaybackSession } from "../player/playback.js";
-import { shiftLrcTimestamps, applyLyricsToPlayer } from "../lyrics/sync.js";
+import { shiftLrcTimestamps, chooseForTrack } from "../lyrics/sync.js";
 import { syncNowPlayingTrackUI } from "../now-playing/controls.js";
 import { getSavedMetaList, setSavedMetaList } from "./metadata.js";
 
@@ -136,7 +136,7 @@ $("btn-drawer-save-local")?.addEventListener("click", async () => {
       }
       syncNowPlayingTrackUI(track);
       saveLastPlaybackSession();
-      applyLyricsToPlayer(lrc, "", lrc.trim() ? uiText("本地自定义") : "");
+      chooseForTrack(lrc, "", lrc.trim() ? uiText("本地自定义") : "");
       loadLocalTracks();
       showToast(uiText("本地曲目信息与歌词已保存"));
     }
@@ -310,7 +310,7 @@ function renderTrackSettingsInto({ titleEl, subEl, editBtn, fetchMetaBtn, listEl
                 map[state.currentTrack.id] = item.id;
                 localStorage.setItem("omni_applied_lyrics_map", JSON.stringify(map));
               } catch {}
-              applyLyricsToPlayer(item.lrc || "", item.tlyric || "", item.lyric_source || uiText("已保存歌词"));
+              chooseForTrack(item.lrc || "", item.tlyric || "", item.lyric_source || uiText("已保存歌词"));
               if (state.currentTrack.source === "local" && state.currentTrack.file_path) {
                 try {
                   await apiPost("/api/local/metadata", {

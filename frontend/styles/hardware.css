@@ -102,7 +102,9 @@ html[data-room=cd] :is(.room-art img,#player-cover){object-fit:contain;backgroun
 #now-playing-overlay[data-room].deck-mini .room-console{grid-template-columns:1fr;margin:0;padding:7px 20px;gap:4px}
 #now-playing-overlay[data-room].deck-mini .room-art{height:30px;width:30px}
 #now-playing-overlay[data-room].deck-mini .room-meta span{display:none}
-#now-playing-overlay[data-room].deck-mini #deck-tools{padding-left:65px}
+#now-playing-overlay[data-room].deck-mini #deck-tools:has(button){justify-content:flex-end;padding-right:12px}
+#now-playing-overlay.deck-mini #deck-tools button:not(#deck-expand){display:none}
+.deck-mini #deck-tools #deck-expand{display:grid;place-items:center;width:30px;height:27px;padding:0;cursor:pointer}
 
 @media(max-width:1060px){
   #now-playing-overlay #room-options button{padding-inline:5px}
@@ -232,7 +234,7 @@ html[data-room=cd]{
 
 [data-room=tape] #np-queue-list .candidate-item > span:has(svg){display:none!important}
 
-canvas.transfer-stage{position:fixed;top:0;pointer-events:none;z-index:999;filter:contrast(.83) drop-shadow(2px 6px 5px #0006)}
+canvas.transfer-stage{position:fixed;top:0;pointer-events:none;z-index:4}
 #now-playing-overlay[data-room=tape]:not(.tape-changing) #np-queue-list .candidate-item.playing,
 #now-playing-overlay[data-room=tape] #np-queue-list .candidate-item.empty-slot{
   --rise:0px;background:linear-gradient(#03070c,#0d151d);box-shadow:inset 0 5px 7px #000,inset 0 -2px #48505a;
@@ -270,7 +272,6 @@ canvas.transfer-stage{position:fixed;top:0;pointer-events:none;z-index:999;filte
 
 #now-playing-overlay.tape-changing .model-panel [data-part]{pointer-events:none}
 
-body:has(#now-playing-overlay.hidden) canvas.transfer-stage{display:none}
 #now-playing-overlay[data-room=tape]:not(.tape-changing) #np-queue-list .playing .queue-remove-btn{visibility:hidden}
 
 #now-playing-overlay:not([data-room]) #np-cover-box.orbit-art{
@@ -546,3 +547,52 @@ dialog.lyrics-picker{margin:auto;width:min(540px,92vw);max-height:80vh;overflow:
 .lyrics-picker article button{grid-row:1/3;grid-column:2;align-self:center}
 .lyrics-picker small{color:#94d8ff}
 .lyrics-picker p{white-space:pre-line;color:#bdc4cf;font-size:13px;line-height:1.55;margin:6px 0 12px;overflow-wrap:anywhere}
+
+#record-rack{margin:auto;width:min(1020px,94vw);padding:0;color:#ffeeda;background:radial-gradient(ellipse at top,#604234,#271c1a 58%,#191516);border:1px solid #bda07c80;border-radius:18px;box-shadow:0 28px 88px #0009;overflow:auto}
+#record-rack::backdrop{background:#0c0a0bbc;backdrop-filter:blur(10px)}
+#record-rack header,#record-rack footer{display:flex;align-items:center;gap:14px;padding:16px 26px}
+#record-rack header strong{font:italic 24px Georgia,serif;margin-right:auto}
+#record-rack button,#rack-search,#rack-count{color:inherit;font-size:13px}
+#record-rack :is(header,footer) button,#rack-search{border:1px solid #ffdaaa38;background:#130e0c60;padding:7px 13px;border-radius:20px}
+#record-rack button:disabled{opacity:.32}
+#rack-search{width:28%}
+#sleeves{display:grid;place-items:center;perspective:1100px;isolation:isolate;overflow:hidden;padding:22px 0 0;background:repeating-linear-gradient(90deg,#fff1 0,transparent 1px,transparent 6px),linear-gradient(#1c10094f,#140e0d)}
+#sleeves:empty{height:130px}
+#sleeves .sleeve{grid-area:1/1;position:relative;width:min(30vw,36vh,315px);aspect-ratio:1;padding:0;border:none;background:none;box-shadow:0 8px 24px #0008}
+.sleeve span,.sleeve i{display:grid;place-items:center;position:absolute;inset:0}
+.sleeve span{overflow:hidden;background:linear-gradient(155deg,hsl(var(--hue) 40% 22%),hsl(calc(var(--hue) + 48) 55% 60%));font:italic 24px Georgia;color:#fff;padding:18px}
+.sleeve img{position:absolute;width:100%;height:100%;object-fit:cover}
+.sleeve span:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#fff2,transparent 47%);box-shadow:inset 4px 0 4px #0005,inset 0 0 0 1px #fff4}
+.sleeve i{border-radius:50%;background:repeating-radial-gradient(circle,#ffffff16 0 1px,transparent 1px 3px),conic-gradient(#08080a,#44424a,#090909 32%,#101014 60%,#393940,#090909);box-shadow:2px 3px 9px #0009}
+.sleeve i:after{content:attr(data-side);display:grid;place-items:center;width:34%;aspect-ratio:1;border-radius:50%;background:#c67341}
+.sleeve.selected i{transform:translateX(32%)}
+@media(prefers-reduced-motion:no-preference){.sleeve.selected i{animation:pull-disc .55s ease-out}.sleeve.selected:hover i{transform:translateX(50%);transition:transform .4s}}
+@keyframes pull-disc{from{transform:translateX(0)}}
+#record-rack footer{border-top:15px ridge #a36741;box-shadow:inset 0 6px 16px #0006}
+#record-rack footer div{flex:1;text-align:center}
+#rack-title{display:block;font:22px Georgia,serif}
+#rack-artist,#rack-count,#rack-tracks small{color:#d4ad89;letter-spacing:.05em}
+#rack-tracks{overflow:auto;max-height:20vh;margin:0 26px 22px}
+#rack-tracks button{width:100%;display:grid;grid-template-columns:50px 1fr 55px;text-align:left;background:none;border:0;border-top:1px solid #ffffff18;padding:11px}
+#rack-tracks button:hover,#record-rack footer button:hover{background:#ffc88a20}
+#now-playing-overlay[data-room=vinyl]:not(.deck-mini) #deck-side{display:inline-block;margin-top:8px}
+#room-rack{font-size:18px}
+#tape-transport {display:none}
+[data-room=tape]:not(.deck-mini) .room-stack {position:relative}
+[data-room=tape]:not(.deck-mini) #tape-transport {
+  display:flex;position:absolute;top:99%;left:40%;transform:translateX(-50%);
+  padding:3px;gap:3px;border-radius:5px;background:#161514;
+  box-shadow:inset 0 2px 3px #000,0 1px #fff9,0 3px 5px #0005;
+}
+#tape-transport button {
+  width:clamp(48px,17cqw,94px);height:clamp(22px,5cqw,30px);padding:0;
+  font:600 12px system-ui;color:#e9dfc9;border:1px solid #100e0c;border-radius:3px;
+  background:linear-gradient(#423d38,#201e1c);box-shadow:inset 0 1px #fff4,0 2px #080706;
+  touch-action:none;cursor:pointer
+}
+#tape-transport #deck-side {color:#ff996a}
+#tape-transport button:active {transform:translateY(1px);box-shadow:inset 0 2px 5px #000}
+#tape-transport button:disabled {opacity:.45;cursor:default}
+#now-playing-overlay[data-room=tape]:not(.deck-mini) .room-stack:has(.has-model) {
+  width:min(100%,calc(90cqh - 36px));margin-bottom:36px
+}

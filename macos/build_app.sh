@@ -13,16 +13,33 @@ trap 'rm -rf "$stage"' EXIT
 cp macos/Info.plist "$app/Contents/"
 swift macos/make_icon.swift "$stage/AppIcon.iconset"
 python3 -B macos/pack_icns.py "$stage/AppIcon.iconset" "$resources/AppIcon.icns"
-swiftc -target "arm64-apple-macosx$minimum" -O -framework Cocoa -framework WebKit macos/main.swift -o "$app/Contents/MacOS/Vinora"
+swiftc -target "arm64-apple-macosx$minimum" -O -framework Cocoa -framework LocalAuthentication -framework WebKit macos/ListeningPanel.swift macos/main.swift -o "$app/Contents/MacOS/Vinora"
 
 # Freeze only the service. Static assets stay in the signed application bundle.
 python3 -B scripts/package_source.py --resources "$resources"
-python3 -B -m PyInstaller --clean --noconfirm --onefile --target-arch arm64 \
+service_sign=()
+if [[ -n ${VINORA_SIGN_ID:-} ]]; then
+  service_sign=(--codesign-identity "$VINORA_SIGN_ID")
+fi
+python3 -B -m PyInstaller ${service_sign[@]+"${service_sign[@]}"} --clean --noconfirm --onefile --target-arch arm64 \
   --paths "$PWD" --name VinoraService --specpath "$stage" --workpath "$stage/work" \
   --distpath "$app/Contents/MacOS" --collect-data certifi macos/service.py
 cp LICENSE.txt "$resources/"
-codesign --force --sign - "$app/Contents/MacOS/VinoraService"
-codesign --force --sign - "$app"
+sign=(--force --sign -)
+if [[ -n ${VINORA_SIGN_ID:-} ]]; then
+  sign=(--force --options runtime --timestamp --sign "$VINORA_SIGN_ID")
+elif [[ -n ${VINORA_NOTARY_PROFILE:-} ]]; then
+  echo "Set VINORA_SIGN_ID before requesting notarization." >&2
+  exit 1
+fi
+codesign "${sign[@]}" "$app/Contents/MacOS/VinoraService"
+codesign "${sign[@]}" "$app"
+if [[ -n ${VINORA_NOTARY_PROFILE:-} ]]; then
+  ditto -c -k --keepParent "$app" "$stage/Vinora.zip"
+  xcrun notarytool submit "$stage/Vinora.zip" --keychain-profile "$VINORA_NOTARY_PROFILE" --wait
+  xcrun stapler staple "$app"
+  xcrun stapler validate "$app"
+fi
 codesign --verify --deep --strict "$app"
 outputs=(Vinora.app)
 if [[ ${1:-} == --dmg ]]; then

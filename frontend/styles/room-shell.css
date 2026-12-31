@@ -306,7 +306,11 @@ html.has-custom-bg #now-playing-overlay[data-room] .np-lyrics-col::before {
 .room-machine .room-stack {width:min(100%,145cqh)}
 .room-machine .room-stack:has(.has-model) {width:min(100%,138cqh)}
 .room-machine .machine-face.has-model {aspect-ratio:var(--model-aspect)}
-.room-machine .model-panel canvas {filter:contrast(.83) drop-shadow(1px 3px 2px #0008) drop-shadow(4px 9px 6px #0004)}
+.room-machine .model-panel canvas, canvas.transfer-stage {filter:contrast(.83) drop-shadow(1px 3px 2px #0008) drop-shadow(4px 9px 6px #0004)}
+[data-room=cd] .room-machine .model-panel canvas, [data-room=cd] canvas.transfer-stage {filter:contrast(.83)}
+[data-room=cd] .room-machine .model-panel canvas.cabinet-shadow {
+  position:absolute;inset:0;z-index:-1;filter:none;pointer-events:none
+}
 #now-playing-overlay[data-room] .lyric-housing {
   grid-area:display;min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;
   padding:clamp(8px,1vw,16px);padding-bottom:0;

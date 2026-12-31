@@ -1,7 +1,7 @@
 import { audio } from "../core/state.js";
 import { EQ_FREQS, analyserNode, ensureAudioGraph } from "../player/equalizer.js";
 
-export const cdSpectrum={tape:new Float32Array(30),meters:new Float32Array(EQ_FREQS.length),bands:new Float32Array(18),revision:0};
+export const cdSpectrum={drivers:[new Float32Array(EQ_FREQS.length),new Float32Array(EQ_FREQS.length)],tape:new Float32Array(30),meters:new Float32Array(EQ_FREQS.length),bands:new Float32Array(18),revision:0};
 
 // Tap the existing output in parallel. Never route the sound through the meters.
 export function watchMeters(overlay,paint) {
@@ -24,13 +24,25 @@ export function watchMeters(overlay,paint) {
       Math.min(samples.length,Math.ceil(hz*Math.SQRT2/step))
     ]);
     analyserNode.connect(mixer);
+    // Separate visual taps preserve pan and the existing summed EQ display.
+    splitter=mixer.context.createChannelSplitter(2);
+    analyserNode.connect(splitter);
+    channels=cdSpectrum.drivers.map((levels,i)=>{
+      const node=mixer.context.createAnalyser();
+      node.fftSize=mixer.fftSize;
+      node.smoothingTimeConstant=.32;
+      node.maxDecibels=mixer.maxDecibels;
+      node.minDecibels=mixer.minDecibels;
+      splitter.connect(node,i);
+      return {node,levels};
+    });
   }
-  function readMixer(){
-    mixer.getByteFrequencyData(samples);
+  function readBands(node,levels,release){
+    node.getByteFrequencyData(samples);
     ranges.forEach(([start,end],i)=>{
       let peak=0;
       for(let j=start;j<end;j++)peak=Math.max(peak,samples[j]);
-      cdSpectrum.meters[i]=Math.max(peak/255,cdSpectrum.meters[i]-.055);
+      levels[i]=Math.max(peak/255,levels[i]-release);
     });
   }
   function spectrum(){
@@ -56,7 +68,12 @@ export function watchMeters(overlay,paint) {
       }
     }
     if(activeRoom==="tape" || activeRoom==="vinyl"){cdSpectrum.revision++;paint();}
-    if(cd){readMixer();cdSpectrum.revision++;paint();}
+    if(cd){
+      readBands(mixer,cdSpectrum.meters,.055);
+      for(const channel of channels)readBands(channel.node,channel.levels,.12);
+      cdSpectrum.revision++;
+      paint();
+    }
   }
   const speakers = overlay.querySelectorAll(".speaker");
   let splitter, frame, activeRoom, last = 0;
@@ -70,6 +87,7 @@ export function watchMeters(overlay,paint) {
       mixer=samples=ranges=null;
       paint();
     }
+    for(const levels of cdSpectrum.drivers)levels.fill(0);
     cdSpectrum.meters.fill(0);
     cdSpectrum.bands.fill(0);
     cdSpectrum.revision++;
@@ -89,6 +107,7 @@ export function watchMeters(overlay,paint) {
     if (time - last < 32) return;
     last = time;
     spectrum();
+    if(activeRoom!=="radio")return;
     channels.forEach(({node, samples}, i) => {
       node.getFloatFrequencyData(samples);
       const bass = Math.max(...samples.subarray(1, 5));

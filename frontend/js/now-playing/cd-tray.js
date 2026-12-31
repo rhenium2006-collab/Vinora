@@ -49,6 +49,7 @@ export function mountTray({tray,disc,rails,vinyl=false},read,paint,panel,root,ca
     return {x:v.x,y:v.y,z:v.z,size,tilt,yaw:0};
   }
   function sleeve(node){
+    if(node && !node.isConnected)node=slot(Number(node.dataset.slot)-1);
     const r=node?.getBoundingClientRect(),list=$("np-queue-list").getBoundingClientRect();
     const panelRect=panel.getBoundingClientRect();
     if(!r?.width || !list.width)return project(panelRect.right-30,panelRect.top+panelRect.height*.45,0);
@@ -142,9 +143,19 @@ export function mountTray({tray,disc,rails,vinyl=false},read,paint,panel,root,ca
       if(held)reset();
       return null;
     }
-    const previousIndex=state.queue[oldIndex]===previous ? oldIndex : state.queue.indexOf(previous);
+    // Restored sessions deserialize the playing track separately from its row.
+    const matches=t=>t && previous && (t===previous || (t.source===previous.source &&
+      (previous.id!=null ? t.id===previous.id :
+        previous.file_path ? t.file_path===previous.file_path : previous.play_url && t.play_url===previous.play_url)));
+    const previousIndex=matches(state.queue[oldIndex]) ? oldIndex : state.queue.findIndex(matches);
     const old=previous && previousIndex>=0 ? slot(previousIndex) : null;
     const node=slot(index);
+    if(previousIndex===index || !node?.getBoundingClientRect().width ||
+       (previous && !old?.getBoundingClientRect().width) || node.closest(".queue-collapsed,.hidden")){
+      if(held)reset();
+      shelf.invalidate();
+      return null;
+    }
     shelf.reserve(old);
     incoming=held?incoming:shelf.get(node);
     drag=null;
@@ -152,7 +163,9 @@ export function mountTray({tray,disc,rails,vinyl=false},read,paint,panel,root,ca
     options.cdOpen=false;
     toggle.setAttribute("aria-pressed","false");
     return new Promise(resolve=>{
-      job={resolve,old,node,held:held?.position,previous,t:0,start:open};
+      const half=Math.ceil(state.queue.length/2);
+      const flip=vinyl && !held && previousIndex>=0 && (previousIndex<half)!==(index<half);
+      job={resolve,old,node,held:held?.position,previous,t:0,start:open,flip};
       if(held)node?.classList.add("cd-held");
       timeout=setTimeout(reset,7500);
       paint();
@@ -276,6 +289,11 @@ export function mountTray({tray,disc,rails,vinyl=false},read,paint,panel,root,ca
         const position=travelTime<0 && j.held ? flight(j.held,start,j.t/.46) :
           travelTime>=approach ? blend(lift,seat,(travelTime-approach)/.19) :
           flight(start,lift,travelTime/approach);
+        if(j.flip && travelTime>=0 && travelTime<approach){
+          const phase=ease(travelTime/approach);
+          position.yaw+=Math.PI*(1-phase);
+          position.z+=2.2*Math.sin(Math.PI*phase);
+        }
         pose(incoming,position);
       }
       if(load>=(vinyl?1.26:1.18)){

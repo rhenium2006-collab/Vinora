@@ -195,6 +195,11 @@ function vinyl(root,controls) {
   function makeRecord(refresh=()=>{}){
     const body=group(root,-1.32,0,.66);
     disk(body,record,0,0,0,3.15,.068);
+    const reverse=group(body,0,0,-.055);
+    reverse.rotation.y=Math.PI;
+    disk(reverse,finish(0xc69048),0,0,0,1.04,.026);
+    rim(reverse,brass,0,0,.017,.98,.012);
+    print(reverse,"Vinora",0,.44,.03,1.42,.43,"#271c16","italic Georgia");
     const grooves=decal(body,lines,0,0,.037,6.3,6.3);
     const label=group(body,0,0,.055);
     disk(label,finish(0xac3822),0,0,0,1.04,.026);
@@ -1002,7 +1007,7 @@ function compactDisc(root,controls){
   const champagne=finish(0xe1bd88,.58,.33), ceramic=finish(0xe3dac8,.12,.47);
   const surround=finish(0x22262b,.04,.54);
   const trim=finish(0xc8c1b6,.58,.32),paper=finish(0xe9c182,.42,.39);
-  const cones=[[],[]];
+  const cones=[];
   // Reuse the diaphragm and dust cap across the three monitor sizes.
   // Axial section, in units of driver radius. Only the diaphragm and dome travel.
   function turned(profile){
@@ -1023,7 +1028,7 @@ function compactDisc(root,controls){
   });
   const contact=new T.MeshBasicMaterial({map:occlusion,transparent:true,depthWrite:false});
   const patch=new T.PlaneGeometry(2.44,2.44);
-  function driver(parent,i,x,y,r,material=cone){
+  function driver(parent,channel,x,y,r,hz,material=cone){
     const shade=mesh(parent,patch,contact,x+.018*r,y-.04*r,.042);
     shade.scale.setScalar(r);
     shade.castShadow=shade.receiveShadow=false;
@@ -1035,7 +1040,8 @@ function compactDisc(root,controls){
     const driver=group(unit);
     mesh(driver,membrane,material,0,0,0);
     mesh(driver,cap,black,0,0,.055).scale.set(.325,.325,.25);
-    cones[i].push(driver);
+    cones.push({driver,channel,band:EQ_FREQS.indexOf(hz),
+      excursion:hz<=125 ? .105 : hz<=1000 ? .078 : .055});
   }
   function monitor(parent,w,h,d,m=walnut,face=slate){
     box(parent,m,0,0,-d/2-.12,w,h,d-.24,.095);
@@ -1054,7 +1060,7 @@ function compactDisc(root,controls){
   }
   const centre=group(root,0,6.42,-3.09);
   monitor(centre,4.86,1.78,.91,champagne,collar);
-  driver(centre,0,0,-.15,.32,paper);
+  driver(centre,null,0,-.15,.32,4000,paper);
   box(centre,rubber,0,.49,.04,.84,.21,.08,.04);
   controls.strips=[];
   const meterScreens=[];
@@ -1098,17 +1104,17 @@ function compactDisc(root,controls){
     }
   }
   for(const [i,side] of [-1,1].entries()){
-    driver(centre,i,side*1.57,-.12,.68);
+    driver(centre,i,side*1.57,-.12,.68,1000);
     box(centre,rubber,side*1.57,.67,.036,1.38,.12,.04,.01);
     const main=group(root,side*8.57,2.86,-1.58);
     monitor(main,4.55,3.74,2.42);
     for(const sign of [-1,1]){
-      driver(main,i,side*1.22,sign*.89,.85);
+      driver(main,i,side*1.22,sign*.89,.85,sign<0?32:64);
       box(main,rubber,-side*.61,sign*1.59,.04,1.53,.14,.05,.012);
     }
     box(main,collar,-side*.7,0,.002,1.82,2.66,.076,.035);
-    driver(main,i,-side*.7,-.27,.61);
-    driver(main,i,-side*.7,.79,.33,champagne);
+    driver(main,i,-side*.7,-.27,.61,250);
+    driver(main,i,-side*.7,.79,.33,8000,champagne);
     // Stand-mounted near fields and smaller wooden reference monitors.
     const near=group(root,side*6.89,-.52,.04);
     monitor(near,3.98,1.9,1.89,walnut,graphite);
@@ -1116,14 +1122,14 @@ function compactDisc(root,controls){
     for(const sign of [-1,1]){
       box(near,collar,sign*1.67,-2.47,-.88,.26,2.76,.56,.035);
       box(near,trim,sign*1.67,-1.18,-.88,.31,.18,.62,.025);
-      driver(near,i,sign*1.23,0,.53,paper);
-      driver(near,i,sign*.31,.32,.24);
+      driver(near,i,sign*1.23,0,.53,sign===side?125:500,paper);
+      driver(near,i,sign*.31,.32,.24,sign===side?2000:4000);
     }
-    driver(near,i,0,-.31,.19,trim);
+    driver(near,i,0,-.31,.19,16000,trim);
     const small=group(root,side*3.84,-1.84,.72);
     small.rotation.y=-side*.025;
     box(small,walnut,0,0,-.59,1.32,1.44,1.18,.058);
-    driver(small,i,0,0,.56,ceramic);
+    driver(small,i,0,0,.56,500,ceramic);
     box(small,graphite,0,-.775,-.62,1.27,.11,1.16,.03);
     box(small,collar,0,-1.35,-.62,.72,1.04,.78,.045);
     box(small,black,0,-1.93,-.62,1.24,.12,1.18,.03);
@@ -1214,15 +1220,13 @@ function compactDisc(root,controls){
   screen.material.toneMapped=false;
   const pixels=display.image.getContext("2d");
   let revision=-1;
-  function spectrum({bands,meters,revision:next}){
+  function spectrum({bands,meters,drivers,revision:next}, reduced){
     if(revision===next)return;
     revision=next;
     for(const update of meterScreens)update(meters);
     pixels.fillStyle="#0a1016";
     pixels.fillRect(0,0,216,88);
-    let bass=0;
     for(let i=0;i<bands.length;i++){
-      if(i<4)bass=Math.max(bass,bands[i]);
       const lit=Math.round(bands[i]*10);
       for(let j=0;j<10;j++){
         pixels.fillStyle=j>=lit?"#242322":j>=8?"#ff7841":"#ffca78";
@@ -1230,7 +1234,13 @@ function compactDisc(root,controls){
       }
     }
     display.needsUpdate=true;
-    for(const tower of cones)for(const driver of tower)driver.position.z=.04*bass;
+    for(const {driver,channel,band,excursion} of cones){
+      const level=channel===null ? Math.max(drivers[0][band],drivers[1][band]) : drivers[channel][band];
+      const travel=reduced ? 0 : excursion*level*level;
+      // Keep the outer edge at the surround while the dome moves forward.
+      driver.position.z=travel;
+      driver.scale.z=1-travel/.215;
+    }
   }
   volume(2.08,deckY(-2.42),.86,.447,silver);
   buttons(.64,deckY(-2.92),.86,.43,.30,silver,satin(0xffcb98));
@@ -1275,7 +1285,7 @@ function compactDisc(root,controls){
   controls.discs={tray,disc,create:()=>disc.clone(),rails};
   return s=>{
     cover(s.track?.cover || "");
-    spectrum(s.spectrum);
+    spectrum(s.spectrum,s.reduced);
     return controls.drive.update(s);
   };
 }
@@ -1383,6 +1393,30 @@ export function mountModel(face,key,read,preview) {
   const panel=document.createElement("div");
   panel.className="model-panel";
   panel.append(canvas,...targets);
+  // WebKit drops live canvas filters for a frame when the transfer stage
+  // moves between layers. Keep the cabinet silhouette on the stationary panel.
+  const cabinetShadow=key==="cd" ? document.createElement("canvas") : null;
+  if(cabinetShadow){
+    cabinetShadow.className="cabinet-shadow";
+    cabinetShadow.setAttribute("aria-hidden","true");
+    panel.append(cabinetShadow);
+  }
+  function cacheCabinetShadow(){
+    if(!cabinetShadow || wide || cabinetShadow.dataset.ready)return;
+    const w=cabinetShadow.width=Math.min(1100,face.clientWidth);
+    const h=cabinetShadow.height=Math.round(w/aspect);
+    if(!w || !h)return;
+    const ctx=cabinetShadow.getContext("2d");
+    // Draw the source offscreen so only its two soft contact shadows remain.
+    for(const [x,y,blur,color] of [[1,3,4,"#0008"],[4,9,12,"#0005"]]){
+      ctx.shadowColor=color;
+      ctx.shadowOffsetX=w+x;
+      ctx.shadowOffsetY=y;
+      ctx.shadowBlur=blur;
+      ctx.drawImage(canvas,-w,0,w,h);
+    }
+    cabinetShadow.dataset.ready="true";
+  }
   face.append(panel);
   face.classList.add("has-model");
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -1490,9 +1524,11 @@ export function mountModel(face,key,read,preview) {
     const ratio=Math.min(devicePixelRatio,1.5,1500/innerHeight,Math.sqrt(2100000/((innerWidth-left)*innerHeight)));
     renderer.setSize((innerWidth-left)*ratio,innerHeight*ratio,false);
     canvas.classList.add("transfer-stage");
-    if(key!=="tape")canvas.style.filter="contrast(.83) drop-shadow(2px 5px 4px #0007)";
+
     Object.assign(canvas.style,{left:left+"px",width:innerWidth-left+"px",height:innerHeight+"px"});
-    if(canvas.parentNode!==document.body)document.body.append(canvas);
+    // Expand over the queue, but stay beneath the room's ambient light.
+    const room=face.closest("#now-playing-overlay");
+    if(canvas.parentNode!==room)room.append(canvas);
   }
   function draw(now) {
     frame=0;
@@ -1551,6 +1587,7 @@ export function mountModel(face,key,read,preview) {
       controls.shadowKey=signature;
     }
     renderer.render(scene,wide||camera);
+    cacheCabinetShadow();
     if(moving || (key==="tape" && wide && !transfer && !s.options.lifted) || (s.running && key!=="radio" && key!=="cd"))paint();
   }
   function sizeCanvas(repaint=true){

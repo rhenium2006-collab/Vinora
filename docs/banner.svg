@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="312" viewBox="0 0 1200 312">
+<title>Vinora — The listening room</title>
+<defs>
+ <linearGradient id="room"><stop stop-color="#111d2c"/><stop offset=".6" stop-color="#243045"/><stop offset="1" stop-color="#b56844"/></linearGradient>
+ <linearGradient id="wax" x2="1" y2="1"><stop stop-color="#090b10"/><stop offset=".28" stop-color="#101117"/><stop offset=".43" stop-color="#484854"/><stop offset=".59" stop-color="#0c0d11"/><stop offset="1" stop-color="#161926"/></linearGradient>
+</defs>
+<rect width="1200" height="312" fill="url(#room)"/>
+<g transform="translate(932 176)">
+<circle r="237" fill="url(#wax)" stroke="#0c0c11" stroke-width="10"/>
+<g fill="none" stroke="#fff" opacity=".14"><circle r="88"/><circle r="92"/><circle r="96"/><circle r="100"/><circle r="104"/><circle r="108"/><circle r="112"/><circle r="116"/><circle r="120"/><circle r="124"/><circle r="128"/><circle r="132"/><circle r="136"/><circle r="140"/><circle r="144"/><circle r="148"/><circle r="152"/><circle r="156"/><circle r="160"/><circle r="164"/><circle r="168"/><circle r="172"/><circle r="176"/><circle r="180"/><circle r="184"/><circle r="188"/><circle r="192"/><circle r="196"/><circle r="200"/><circle r="204"/><circle r="208"/><circle r="212"/><circle r="216"/><circle r="220"/><circle r="224"/><circle r="228"/></g>
+<circle r="80" fill="#f48e65"/><path d="M-74 30L74 -30A80 80 0 0 1 -74 30" fill="#ffc575"/>
+<circle r="68" fill="none" stroke="#45332e"/><circle r="8" fill="#10141a"/>
+<text y="-28" text-anchor="middle" font-family="monospace" font-size="17" letter-spacing="4">SIDE A</text>
+</g>
+<g transform="translate(72 0)" fill="#f8eee2">
+<text y="70" fill="#ffbb8c" font-family="monospace" font-size="17" letter-spacing="5">THE LISTENING ROOM</text>
+<text y="203" font-family="Georgia,serif" font-style="italic" font-size="142" letter-spacing="-7">Vinora</text>
+<text y="261" font-family="monospace" font-size="18" letter-spacing="2">CLASSIC  /  VINYL  /  TAPE  /  CD  /  RADIO</text>
+</g></svg>

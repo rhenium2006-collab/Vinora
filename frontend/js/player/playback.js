@@ -123,6 +123,7 @@ export async function playAtIndex(idx, { autoplay = true, tapeDrop = false } = {
   const previous=state.currentTrack, oldIndex=state.currentIndex;
   state.currentIndex = idx;
   state.currentTrack = track;
+  audio.dispatchEvent(new Event("vinora-track"));
   state.restoredTime = 0;
   fetchLyricsForTrack(track);
   for (const timer of lyricScrollTimers.values()) clearTimeout(timer);
@@ -341,6 +342,7 @@ export function restoreLastPlaybackSession() {
     state.queue = Array.isArray(saved.queue) && saved.queue.length ? saved.queue : [saved.track];
     state.currentIndex = typeof saved.currentIndex === "number" ? saved.currentIndex : 0;
     state.currentTrack = saved.track;
+    audio.dispatchEvent(new Event("vinora-track"));
     if (saved.playMode) {
       state.playMode = saved.playMode;
       syncPlayModeUI();

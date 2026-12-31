@@ -105,6 +105,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>链接播歌
         </button>
         <div class="topbar-actions btn-row" style="margin-left:auto;">
+          <button type="button" id="open-rack" class="btn btn-ghost btn-sm">唱片架</button>
           <button type="button" class="btn btn-ghost btn-sm" id="open-room" title="打开听音室与播放器主题">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="10" cy="12" r="5"/><circle cx="10" cy="12" r="1"/><path d="M18 8v6l-2 2"/></svg>听音室
           </button>
@@ -1089,6 +1090,7 @@
         <button id="btn-np-close" type="button" class="np-circle-btn" title="收起全屏播放">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
+        <button type="button" class="np-circle-btn" id="room-rack" title="唱片架" aria-label="唱片架">◫</button>
       </div>
       <div class="room-options" id="room-options" role="group" aria-label="听音室主题"></div>
       <div class="btn-row">
@@ -1109,6 +1111,7 @@
       <div class="deck-fields">
         <label>机身材质<select id="deck-material"><option value="auto">默认</option><option value="walnut">胡桃木</option><option value="ebony">黑檀木</option><option value="alloy">拉丝铝</option><option value="gold">香槟金</option></select></label>
         <label>磨损程度<select id="deck-wear"><option value="new">全新</option><option value="used">轻微使用</option><option value="aged">复古磨损</option></select></label>
+        <label>环境光<select id="deck-scene"><option value="custom">自定义</option><option value="day">日光</option><option value="dusk">黄昏</option><option value="moon">月夜</option></select></label>
         <label>灯光颜色<input id="deck-tint" type="color" value="#ffefd8"></label>
         <label>灯光亮度<input type="range" min="0" max="1.2" step=".05" value=".85" id="deck-brightness"></label>
         <label>环境反射<input type="range" min="0" max="1.25" step=".05" value=".8" id="deck-reflection"></label>
@@ -1120,11 +1123,18 @@
       <footer><button type="button" id="deck-mini">迷你播放器</button><button type="button" id="deck-power">电源</button></footer>
     </aside>
     <div id="deck-tools" class="drag-region">
+      <button id="rewind" title="快退五秒">◀◀</button>
+      <button id="deck-side" title="翻面">A → B</button>
+      <button id="forward" title="快进五秒">▶▶</button>
       <button type="button" id="deck-rpm">33⅓ RPM</button>
       <button type="button" id="deck-cd">开合光驱</button>
       <button type="button" id="cd-lyrics" aria-pressed="false">实时歌词</button>
       <button type="button" id="deck-night">夜间背光</button>
-      <button type="button" id="deck-expand">恢复窗口</button>
+      <button type="button" id="deck-expand" title="恢复窗口" aria-label="恢复窗口">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 3h6v6m0-6-6 6M9 17H3v-6m0 6 6-6"/>
+        </svg>
+      </button>
     </div>
     <button type="button" id="deck-wake" aria-label="电源">⏻</button>
     <div id="np-grid" class="np-grid">
@@ -1133,6 +1143,7 @@
       <section class="room-machine" id="room-machine" aria-label="听音室设备" hidden>
         <div class="room-stack">
           <div class="machine-face" id="machine-face"></div>
+          <div id="tape-transport"></div>
         </div>
       </section>
       <!-- Left: Large Album Cover + Controls -->
@@ -1360,6 +1371,8 @@
             </div>
           </div>
           <div class="drawer-ts-section">
+            <button type="button" id="drop-lrc" class="btn btn-sm">拖入 LRC 或选择文件</button>
+            <input id="track-lrc" type="file" hidden accept=".lrc">
             <div class="lyric-offset-bar np-offset-bar">
               <button type="button" id="btn-np-fetch-online-lrc" class="btn btn-ghost btn-sm" title="在线拉取当前歌曲的歌词">拉取歌词</button>
               <button type="button" id="btn-np-save-lyric-item" class="btn btn-ghost btn-sm hidden" title="保存当前歌词到 App 内歌词库">保存歌词</button>
@@ -1675,6 +1688,12 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <audio id="audio-el" preload="metadata" crossorigin="anonymous"></audio>
-  <script type="module" src="/js/main.js"></script>
+  <dialog id="record-rack" aria-labelledby="rack-heading">
+      <header><strong id="rack-heading">唱片架</strong><small id="rack-count"></small><input id="rack-search" type="search" placeholder="搜索专辑、歌手或曲名"><button id="rack-close" aria-label="关闭">×</button></header>
+      <div id="sleeves"></div>
+      <footer><button id="rack-prev" aria-label="上一张">←</button><div><strong id="rack-title"></strong><br><small id="rack-artist"></small></div><button id="rack-flip" title="翻面">A → B</button><button id="rack-next" aria-label="下一张">→</button></footer>
+      <div id="rack-tracks"></div>
+    </dialog>
+    <script type="module" src="/js/main.js"></script>
 </body>
 </html>

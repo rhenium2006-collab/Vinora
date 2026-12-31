@@ -1,4 +1,10 @@
-<h1 align="center">Vinora</h1>
+![Vinora](docs/banner.svg)
+
+<p align="center">
+  <a href="https://github.com/rhenium2006-collab/Vinora/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/rhenium2006-collab/Vinora?color=f48e65"></a>
+  <img alt="Release downloads" src="https://img.shields.io/github/downloads/rhenium2006-collab/Vinora/total?color=6798ad">
+  <a href="LICENSE.txt"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-e7ac63"></a>
+</p>
 
 <p align="center">
   <strong>One music library. Five ways to listen.</strong><br>
@@ -15,6 +21,14 @@
 ![Vinora’s CD studio with seven speakers, album artwork and two banks of equalizer faders](docs/screenshots/cd.jpg)
 
 **CD Studio** · Pull down the bass or bring a voice forward with the ten-band equalizer. The meters above the faders follow each frequency band in real time. Double-click a fader to reset it.
+
+## From the shelf to the turntable
+
+[Watch the 30-second silent tour](docs/vinora.mp4) · Vinora 1.3.0
+
+![Record Shelf with illustrated sleeves and a track list](docs/screenshots/shelf.jpg)
+
+Browse with the arrow keys, pull out an album and flip to Side B. Each side holds half the tracks in list order, with the extra track on Side A. Select a song to start playing. In the room, try dusk lighting and watch the speaker cones move with the bass.
 
 ## Listening rooms
 

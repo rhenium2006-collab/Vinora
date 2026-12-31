@@ -1,5 +1,14 @@
 // Source strings are the Simplified Chinese fallback. Keep placeholders numbered.
 export default {
+  "自定义": "Custom", "唱片架": "Record Shelf", "搜索专辑、歌手或曲名": "Album, artist or song",
+  "上一张": "Previous album", "下一张": "Next album", "翻面": "Flip side",
+  "没有匹配的唱片": "No records found", "快进五秒": "Forward 5 seconds", "快退五秒": "Back 5 seconds",
+  "环境光": "Lighting", "日光": "Daylight", "黄昏": "Dusk", "月夜": "Moonlight",
+  "已导入歌词": "Lyrics imported", "请选择有效的 LRC 文件": "Choose a timed LRC file under 1 MB.",
+  "未能记住歌词": "The lyrics could not be saved.",
+  "已记住歌词": "Saved for this track",
+  "拖入 LRC 或选择文件": "Drop an LRC or choose a file",
+
   "氛围与背景": "Presets and background",
 
   "已存专辑": "Albums",

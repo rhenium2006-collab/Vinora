@@ -31,6 +31,9 @@ import "./shortcuts.js";
 import "./library/metadata.js";
 import "./library/track-settings.js";
 
+import "./now-playing/collection.js";
+import "./player/system.js";
+
 // Init
 async function init() {
   toggleDrawer(false);
